@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>からだAIラボ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 明るい実験室。子どもでも触れる、でも中身は本物の強化学習
+   IDEA: 衝突実験用ダミー人形のテストラボ。ブロックで実験場を組んで走らせる
+   PICTURE: 画面の主役はシミュレーション画面そのもの（空・ブロック・水・黄色いダミー）
+   COLOUR and TYPE: 白地＋墨色、ダミーの黄 #ffc81e、実験用の朱 #ff5233。M PLUS Rounded 1c
+   LAYOUT: 上にタスク、左に大きなステージとグラフ、右に①環境②報酬③学習の3段パネル */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14171b);--ink:light-dark(#15191e,#eef1f4);--sub:light-dark(#5d6670,#9aa4ae);--line:light-dark(#e3e6ea,#2a3038);--card:light-dark(#f6f7f8,#1c2026);--y:#ffc81e;--r:#ff5233;--rk:light-dark(#d43a1c,#ff7556)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding:16px max(2vw,14px) 6px}
+h1{margin:0;font-size:30px;line-height:1.05;font-weight:800;letter-spacing:.01em}
+h1 b{background:var(--y);color:#15191e;padding:0 6px;border-radius:6px}
+header p{margin:0;color:var(--sub);font-size:14px}
+.tasks{display:flex;flex-wrap:wrap;gap:8px;padding:8px max(2vw,14px) 12px}
+.tasks span{align-self:center;color:var(--sub);font-size:13px;margin-right:2px}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer;font-weight:700}
+.chip:hover{border-color:var(--ink)}.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:0 max(2vw,14px) 24px}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;aspect-ratio:5/2;border-radius:14px;overflow:hidden;background:#8fd0f5;touch-action:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.hud div{background:rgba(21,25,30,.78);color:#fff;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.hud .sc{background:var(--y);color:#15191e}
+.camb{position:absolute;right:10px;top:10px;border:0;border-radius:8px;background:rgba(21,25,30,.78);color:#fff;padding:6px 12px;min-height:36px;cursor:pointer;font-size:13px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0 8px}
+@media(max-width:600px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}h1{font-size:26px}}
+.stats div{background:var(--card);border-radius:10px;padding:8px 10px}
+.stats small{display:block;color:var(--sub);font-size:12px}
+.stats b{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;width:0;background:var(--r);transition:width .2s}
+.fig{position:relative;height:170px;background:var(--card);border-radius:12px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--sub);margin:6px 2px}.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+aside{background:var(--card);border-radius:14px;padding:12px;align-self:start}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--line);padding:4px;border-radius:11px;margin-bottom:12px}
+.tabs button{border:0;background:none;border-radius:8px;padding:8px 4px;min-height:44px;cursor:pointer;font-weight:700;font-size:14px}
+.tabs button.on{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.pane{display:none}.pane.on{display:block}
+h2{font-size:16px;margin:4px 0 8px}
+.hint{color:var(--sub);font-size:13px;margin:0 0 10px}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tool{display:flex;align-items:center;gap:8px;border:1.5px solid transparent;background:var(--bg);border-radius:10px;padding:8px;min-height:44px;cursor:pointer;font-size:13px;font-weight:700;text-align:left}
+.tool.on{border-color:var(--ink)}
+.sw{width:20px;height:20px;border-radius:5px;flex:none;box-shadow:inset 0 -3px rgba(0,0,0,.2)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.btn{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:700}
+.btn:hover{border-color:var(--ink)}
+.btn.go{background:var(--r);border-color:var(--r);color:#fff;flex:1 1 100%;font-size:17px}
+.btn.go.stop{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.add{flex:1}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+@media(min-width:961px){#rlist{max-height:62vh;overflow-y:auto;padding-right:4px}}
+#rlist h3{font-size:14px;color:var(--sub);margin:14px 0 6px}#rlist h3:first-child{margin-top:0}
+.rw{background:var(--bg);border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.rw label{display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
+.rw input[type=checkbox]{width:20px;height:20px;accent-color:var(--r)}
+.rw .w{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--sub);font-size:13px}
+.rw small{display:block;color:var(--sub);font-size:12px;margin:2px 0 0 28px}
+.rw input[type=range]{width:calc(100% - 28px);margin:4px 0 0 28px;accent-color:var(--r)}
+.rw.off small{opacity:.5}.rw.off input[type=range],.rw.off .pr{display:none}
+.pr{display:flex;align-items:center;gap:8px;margin:6px 0 0 28px;font-size:13px;font-weight:700}.pr input[type=range]{flex:1;width:auto;margin:0}.pr b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.set{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;font-size:14px;margin-top:10px}
+.set select,.set input[type=range]{width:100%}
+select{min-height:40px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:16px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:9px;padding:8px 6px;min-height:44px;cursor:pointer;font-size:13px;font-weight:700;line-height:1.3}
+.seg button.on{border-color:var(--r);color:var(--rk)}
+.seg small{display:block;font-weight:500;color:var(--sub);font-size:12px}
+details{margin-top:12px;font-size:14px}summary{cursor:pointer;color:var(--sub);min-height:32px}
+textarea{width:100%;height:90px;font:12px monospace;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:6px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;z-index:5;max-width:90vw}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.bar i,.toast{transition:none}}
+</style>
+</head>
+<body>
+<header><h1><b>からだ</b>AIラボ</h1><p>ブロックで実験場をつくり、人形に走る・泳ぐ・蹴るを強化学習させよう</p></header>
+<div class="tasks" id="tasks"><span>課題をえらぶ</span></div>
+<main>
+  <section>
+    <div class="stage" id="stage"><canvas id="cv"></canvas><div class="hud" id="hud"></div><button class="camb" id="camb">カメラ: 追いかける</button></div>
+    <div class="stats">
+      <div><small>試行回数</small><b id="sEp">0</b></div>
+      <div><small>世代</small><b id="sGen">0</b></div>
+      <div><small>平均スコア</small><b id="sAvg">–</b></div>
+      <div><small>最高スコア</small><b id="sBest">–</b></div>
+      <div><small>学習速度</small><b id="sSpd">–</b></div>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="fig"><canvas id="chart"></canvas></div>
+    <div class="legend"><span><i style="background:var(--r)"></i>世代ごとの平均スコア</span><span><i style="background:#9aa4ae"></i>世代の最高スコア</span></div>
+  </section>
+  <aside>
+    <div class="tabs" id="tabs"><button data-t="build" class="on">① 環境</button><button data-t="reward">② 報酬</button><button data-t="learn">③ 学習</button></div>
+    <div class="pane on" id="p-build">
+      <h2>実験場をつくる</h2>
+      <p class="hint">ブロックを選んで画面をクリック／ドラッグ。右クリックでも消せます。</p>
+      <div class="tools" id="tools"></div>
+      <div class="row"><button class="btn" id="undo">元に戻す</button><button class="btn" id="clearW">更地にする</button></div>
+      <p class="hint">人形は右向き。ボールとサンドバッグは人形の「的」になり、ゴールはボールを入れる場所です。</p>
+    </div>
+    <div class="pane" id="p-reward">
+      <h2>ごほうびの条件（複数OK）</h2>
+      <p class="hint">チェックした条件の点数×重みの合計が、1回の試行のスコアになります。</p>
+      <div id="rlist"></div>
+      <div class="set">
+        <span>1回の長さ</span><select id="dur"><option value="3">3秒</option><option value="4">4秒</option><option value="5">5秒</option><option value="6">6秒</option><option value="8">8秒</option><option value="10">10秒</option><option value="20">20秒</option></select>
+        <span>転んだら終了</span><label><input type="checkbox" id="fallEnd"> 頭や胸が着いたら打ち切り</label>
+        <span>筋力</span><input type="range" id="str" min="0.5" max="2" step="0.1">
+      </div>
+    </div>
+    <div class="pane" id="p-learn">
+      <h2>学習させる</h2>
+      <div class="row"><button class="btn go" id="go">学習スタート</button>
+        <button class="btn add" data-n="100">+100回</button><button class="btn add" data-n="1000">+1,000回</button><button class="btn add" data-n="10000">+10,000回</button></div>
+      <h2>見かた</h2>
+      <div class="seg" id="mode"><button data-m="watch" class="on">試行をそのまま見る<small>学習中の挑戦を実時間で</small></button><button data-m="fast">高速で学習<small>裏で全力学習＋最新AIを再生</small></button></div>
+      <div class="set"><span>再生速度</span><select id="spd"><option value="1">1倍</option><option value="3">3倍</option><option value="10">10倍</option></select>
+        <span>再生するAI</span><select id="who"><option value="mean">最新のAI</option><option value="best">過去最高の個体</option></select>
+        <span>1世代の個体数</span><select id="pop"><option value="16">16</option><option value="32">32</option><option value="64">64</option></select></div>
+      <div class="row"><button class="btn" id="save">保存</button><button class="btn" id="load">読み込み</button><button class="btn" id="resetAI">AIをリセット</button></div>
+      <p class="hint">学習法：進化戦略（ES）。少しずつ違う脳をたくさん試し、スコアの高い方向へ脳を更新します。</p>
+      <details><summary>データの書き出し・読み込み</summary><textarea id="io" placeholder="ここに書き出したデータを貼り付け"></textarea>
+        <div class="row"><button class="btn" id="exp">書き出してコピー</button><button class="btn" id="imp">貼り付けたデータを読む</button></div></details>
+    </div>
+  </aside>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+// からだAIラボ — 2D physics (Verlet + position-based joints) and evolution-strategy RL
+(function (root) {
+'use strict';
+const TILE = 0.5, GW = 60, GH = 24;            // grid: 60 x 24 tiles = 30m x 12m
+const T = { AIR: 0, DIRT: 1, STONE: 2, ICE: 3, WATER: 4 };
+const SOLID = [0, 1, 1, 1, 0];
+const FRIC = [0, 0.9, 0.75, 0.04, 0];
+const G = 9.8, DT = 1 / 60, DT2 = DT * DT;
+const ITER = 6;
+
+// ---------- body ----------
+// name, x, y (feet at 0), mass, radius, buoyancy
+const PD = [
+  ['head', 0.03, 1.68, 5, 0.11, 1.15], ['neck', 0, 1.42, 20, 0.09, 1.2], ['pelvis', 0, 0.95, 15, 0.09, 1.0],
+  ['kneeL', 0.03, 0.52, 5, 0.06, 0.95], ['ankL', 0, 0.07, 3, 0.05, 0.9], ['toeL', 0.19, 0.04, 1, 0.04, 0.9],
+  ['kneeR', 0.03, 0.52, 5, 0.06, 0.95], ['ankR', 0, 0.07, 3, 0.05, 0.9], ['toeR', 0.19, 0.04, 1, 0.04, 0.9],
+  ['elbL', 0, 1.14, 2.5, 0.05, 0.95], ['handL', 0.05, 0.86, 1.5, 0.05, 0.95],
+  ['elbR', 0, 1.14, 2.5, 0.05, 0.95], ['handR', 0.05, 0.86, 1.5, 0.05, 0.95]
+];
+const NP = PD.length;
+// a, b, radius, tag (0 body, 1 arm, 2 leg, 3 head)
+const SEG = [[0, 1, 0.09, 3], [1, 2, 0.13, 0], [2, 3, 0.08, 2], [3, 4, 0.06, 2], [4, 5, 0.04, 2],
+  [2, 6, 0.08, 2], [6, 7, 0.06, 2], [7, 8, 0.04, 2], [1, 9, 0.05, 1], [9, 10, 0.045, 1], [1, 11, 0.05, 1], [11, 12, 0.045, 1]];
+// name, A, B, C, sign, rest, scale, lo, hi, actuated
+const JD = [
+  ['neck', 2, 1, 0, 1, 0.07, 0, -0.4, 0.5, 0],
+  ['hipL', 1, 2, 3, 1, 0.05, 1.3, -0.7, 2.1, 1], ['kneeL', 2, 3, 4, 1, -0.12, 1.3, -2.5, 0, 1], ['ankL', 3, 4, 5, 1, 1.5, 0.5, 0.9, 2.3, 1],
+  ['hipR', 1, 2, 6, 1, 0.05, 1.3, -0.7, 2.1, 1], ['kneeR', 2, 6, 7, 1, -0.12, 1.3, -2.5, 0, 1], ['ankR', 6, 7, 8, 1, 1.5, 0.5, 0.9, 2.3, 1],
+  ['shL', 2, 1, 9, -1, 0.1, 1.8, -1.2, 2.9, 1], ['elL', 1, 9, 10, 1, 0.3, 1.3, 0, 2.6, 1],
+  ['shR', 2, 1, 11, -1, 0.1, 1.8, -1.2, 2.9, 1], ['elR', 1, 11, 12, 1, 0.3, 1.3, 0, 2.6, 1]
+];
+const NJ = JD.length, NA = 10;
+const NOBS = 38, NH = 32;
+
+const wrap = a => a - 6.283185307179586 * Math.round(a / 6.283185307179586);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+// ---------- rewards ----------
+const REWARDS = [
+  { k: 'forward', name: '前へ進む', desc: '右へ1m進むごとに10点' },
+  { k: 'upright', name: '立った姿勢', desc: '頭が目標の高さに近いほど毎秒最大1点', param: { key: 'headH', label: '頭の高さ', min: 0.3, max: 1.7, step: 0.05, def: 1.6 } },
+  { k: 'fallPen', name: '転ばない', desc: '頭や胸が地面に着いたら −10点' },
+  { k: 'jump', name: '高くジャンプ', desc: '腰の最高点 10cm上がるごとに1点' },
+  { k: 'punch', name: 'パンチ', desc: '腕で物を叩いた速さ 1m/s = 1点' },
+  { k: 'kick', name: 'キック', desc: '脚で物を蹴った速さ 1m/s = 1点' },
+  { k: 'approach', name: '的に近づく', desc: 'ボールやサンドバッグに1m近づくと5点' },
+  { k: 'ballFwd', name: 'ボールを前へ', desc: 'ボールが右へ1m動くと10点' },
+  { k: 'goal', name: 'ゴールに入れる', desc: 'ゴールで50点、ボールがゴールに1m近づくと5点' },
+  { k: 'breath', name: '顔を水から出す', desc: '頭が水の外にある間、毎秒1点' },
+  { k: 'energy', name: '省エネ', desc: '大きく力を使うと少し減点' },
+  { k: 'backward', name: 'ムーンウォーク', desc: '左（後ろ）へ1m進むごとに10点', fun: 1 },
+  { k: 'handstand', name: '逆立ち', desc: '足が頭より高いほど毎秒最大1点', fun: 1 },
+  { k: 'spin', name: 'くるくる回転', desc: '体が1回転するごとに5点（バク転・前転）', fun: 1 },
+  { k: 'air', name: '空中にいる', desc: 'どこにも触れていない間、毎秒2点', fun: 1 },
+  { k: 'oneLeg', name: '片足立ち', desc: '片足だけで立っている間、毎秒1点', fun: 1 },
+  { k: 'banzai', name: 'バンザイ', desc: '両手が頭より上にある間、毎秒1点', fun: 1 },
+  { k: 'dance', name: 'ダンス', desc: '関節を激しく動かすほど毎秒最大1点', fun: 1 },
+  { k: 'header', name: 'ヘディング', desc: '頭でボールを打った速さ 1m/s = 1点', fun: 1 },
+  { k: 'juggle', name: 'リフティング', desc: 'ボールが高く浮いている間、毎秒最大2点', fun: 1 },
+  { k: 'swing', name: 'サンドバッグを揺らす', desc: '元の位置から大きく動かすほど毎秒最大2点', fun: 1 },
+  { k: 'dive', name: '潜水', desc: '頭が水の中にある間、毎秒1点', fun: 1 },
+  { k: 'sit', name: '座る', desc: '頭は高く、腰は低くした姿勢で毎秒1点', fun: 1 }
+];
+
+// ---------- world ----------
+function emptyWorld() { return { grid: new Uint8Array(GW * GH), objects: [] }; }
+function fillRect(w, x0, y0, x1, y1, t) {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x >= 0 && x < GW && y >= 0 && y < GH) w.grid[y * GW + x] = t;
+}
+function groundWorld() { const w = emptyWorld(); fillRect(w, 0, 0, GW - 1, 0, T.STONE); fillRect(w, 0, 1, GW - 1, 1, T.DIRT); return w; }
+const PRESETS = {
+  run: { name: '走る', make() { const w = groundWorld(); w.objects.push({ type: 'start', x: 2.25, y: 1 }); return w; },
+    rewards: { forward: 1, upright: 1, fallPen: 1 }, fallEnd: true, duration: 10 },
+  swim: { name: '泳ぐ', make() {
+      const w = groundWorld(); fillRect(w, 0, 2, 1, 8, T.STONE); fillRect(w, GW - 2, 2, GW - 1, 8, T.STONE);
+      fillRect(w, 2, 2, GW - 3, 7, T.WATER); w.objects.push({ type: 'start', x: 2.25, y: 2.4 }); return w; },
+    rewards: { forward: 1, breath: 0.3 }, fallEnd: false, duration: 10 },
+  punch: { name: 'パンチ', make() { const w = groundWorld(); w.objects.push({ type: 'start', x: 5, y: 1 }, { type: 'bag', x: 5.85, y: 2.4 }); return w; },
+    rewards: { punch: 1, upright: 0.5, fallPen: 1 }, fallEnd: true, duration: 5 },
+  kick: { name: 'キック', make() { const w = groundWorld(); w.objects.push({ type: 'start', x: 5, y: 1 }, { type: 'bag', x: 5.8, y: 1.55 }); return w; },
+    rewards: { kick: 1, upright: 0.3, fallPen: 1 }, fallEnd: true, duration: 5 },
+  shoot: { name: 'シュート', make() {
+      const w = groundWorld(); w.objects.push({ type: 'start', x: 3, y: 1 }, { type: 'ball', x: 4.3, y: 1.25 }, { type: 'goal', x: 14, y: 1 }); return w; },
+    rewards: { approach: 0.5, ballFwd: 1, goal: 1, kick: 0.3 }, fallEnd: false, duration: 8 },
+  jump: { name: 'ジャンプ', make() { const w = groundWorld(); w.objects.push({ type: 'start', x: 5, y: 1 }); return w; },
+    rewards: { jump: 1, upright: 0.3 }, fallEnd: false, duration: 4 },
+  handstand: { name: '逆立ち', make() { const w = groundWorld(); w.objects.push({ type: 'start', x: 5, y: 1 }); return w; },
+    rewards: { handstand: 1 }, fallEnd: false, duration: 6 },
+  flip: { name: 'バク転', make() { const w = groundWorld(); w.objects.push({ type: 'start', x: 5, y: 1 }); return w; },
+    rewards: { spin: 1, air: 0.5 }, fallEnd: false, duration: 4 },
+  moon: { name: 'ムーンウォーク', make() { const w = groundWorld(); w.objects.push({ type: 'start', x: 25, y: 1 }); return w; },
+    rewards: { backward: 1, upright: 1, fallPen: 1 }, fallEnd: true, duration: 10 },
+  juggle: { name: 'リフティング', make() { const w = groundWorld(); w.objects.push({ type: 'start', x: 5, y: 1 }, { type: 'ball', x: 5.55, y: 1.8 }); return w; },
+    rewards: { juggle: 1, header: 0.2 }, fallEnd: false, duration: 8 },
+  free: { name: '白紙', make() { const w = groundWorld(); w.objects.push({ type: 'start', x: 3, y: 1 }); return w; },
+    rewards: { forward: 1, upright: 0.3, fallPen: 1 }, fallEnd: true, duration: 10 }
+};
+function tileAt(grid, x, y) {
+  const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+  if (tx < 0 || tx >= GW || ty < 0) return T.STONE;
+  if (ty >= GH) return T.AIR;
+  return grid[ty * GW + tx];
+}
+
+// ---------- policy network ----------
+const NPARAM = NOBS * NH + NH + NH * NA + NA;
+function initParams() {
+  const p = new Float32Array(NPARAM), s = 1 / Math.sqrt(NOBS);
+  for (let i = 0; i < NOBS * NH; i++) p[i] = randn() * s;
+  return p;
+}
+const hid = new Float64Array(NH);
+function forward(p, obs, out) {
+  let o = 0;
+  for (let h = 0; h < NH; h++) { let s = 0; for (let i = 0; i < NOBS; i++) s += p[o + i] * obs[i]; hid[h] = s; o += NOBS; }
+  for (let h = 0; h < NH; h++) hid[h] = Math.tanh(hid[h] + p[o + h]);
+  o += NH;
+  for (let a = 0; a < NA; a++) { let s = 0; for (let h = 0; h < NH; h++) s += p[o + h] * hid[h]; out[a] = s; o += NH; }
+  for (let a = 0; a < NA; a++) out[a] = Math.tanh(out[a] + p[o + a]);
+}
+function randn() { let u = 0, v = 0; while (u === 0) u = Math.random(); v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307179586 * v); }
+
+// ---------- simulation ----------
+class Sim {
+  constructor(world, cfg) {
+    this.x = new Float64Array(NP); this.y = new Float64Array(NP); this.qx = new Float64Array(NP); this.qy = new Float64Array(NP);
+    this.m = new Float64Array(NP); this.r = new Float64Array(NP); this.b = new Float64Array(NP);
+    this.cn = new Int8Array(NP); this.cnx = new Float64Array(NP); this.cny = new Float64Array(NP);
+    for (let i = 0; i < NP; i++) { this.m[i] = PD[i][3]; this.r[i] = PD[i][4]; this.b[i] = PD[i][5]; }
+    this.len = new Float64Array(SEG.length);
+    for (let s = 0; s < SEG.length; s++) { const a = PD[SEG[s][0]], b = PD[SEG[s][1]]; this.len[s] = Math.hypot(a[1] - b[1], a[2] - b[2]); }
+    this.jprev = new Float64Array(NJ); this.ang = new Float64Array(NJ);
+    this.obs = new Float64Array(NOBS); this.act = new Float64Array(NA);
+    this.params = null;
+    this.setWorld(world); this.setCfg(cfg); this.reset();
+  }
+  setWorld(w) { this.world = w; this.grid = w.grid; }
+  setCfg(c) { this.cfg = c; }
+  reset() {
+    const w = this.world, st = w.objects.find(o => o.type === 'start') || { x: 3, y: 1 };
+    this.sx = st.x; this.sy = st.y;
+    for (let i = 0; i < NP; i++) { this.x[i] = this.qx[i] = st.x + PD[i][1]; this.y[i] = this.qy[i] = st.y + PD[i][2] + 0.01; this.cn[i] = 0; }
+    this.objs = w.objects.filter(o => o.type === 'ball' || o.type === 'bag').map(o => {
+      const bag = o.type === 'bag';
+      return { bag, x: o.x, y: o.y, qx: o.x, qy: o.y, ax: o.x, ay: o.y, r: bag ? 0.3 : 0.2, m: bag ? 25 : 0.45, ang: 0, hit: 0 };
+    });
+    this.goal = w.objects.find(o => o.type === 'goal') || null;
+    this.target = this.objs.find(o => !o.bag) || this.objs[0] || null;
+    for (let j = 0; j < NJ; j++) this.jprev[j] = this.ang[j] = this.jointAngle(j);
+    this.act.fill(0); this.t = 0; this.total = 0; this.done = false; this.fallen = false; this.scored = false;
+    this.lastX = this.x[2]; this.maxY = this.y[2]; this.startPelvis = this.y[2];
+    this.lastBall = this.target && !this.target.bag ? this.target.x : 0;
+    this.lastAppr = this.target ? Math.hypot(this.target.x - this.x[2], this.target.y - this.y[2]) : 0;
+    this.lastGoal = this.goalDist();
+    this.armHit = 0; this.legHit = 0; this.headHit = 0; this.parts = {}; this.rot = 0; this.maxRot = 0;
+    this.torsoA = Math.atan2(this.y[1] - this.y[2], this.x[1] - this.x[2]);
+  }
+  goalDist() { if (!this.goal || !this.target || this.target.bag) return 0; return Math.hypot(this.goal.x + 0.6 - this.target.x, this.goal.y + 0.8 - this.target.y); }
+  jointAngle(j) {
+    const d = JD[j], A = d[1], B = d[2], C = d[3], x = this.x, y = this.y;
+    const rx = (x[B] - x[A]) * d[4], ry = (y[B] - y[A]) * d[4];
+    return wrap(Math.atan2(y[C] - y[B], x[C] - x[B]) - Math.atan2(ry, rx));
+  }
+  rotateJoint(j, c) {
+    const d = JD[j], A = d[1], B = d[2], C = d[3], x = this.x, y = this.y, m = this.m;
+    const ax = x[A] - x[B], ay = y[A] - y[B], cx = x[C] - x[B], cy = y[C] - y[B];
+    const IA = m[A] * (ax * ax + ay * ay), IC = m[C] * (cx * cx + cy * cy), s = IA + IC;
+    const tc = c * IA / s, ta = -c * IC / s;
+    const dcx = -cy * tc - cx * tc * tc / 2, dcy = cx * tc - cy * tc * tc / 2;
+    const dax = -ay * ta - ax * ta * ta / 2, day = ax * ta - ay * ta * ta / 2;
+    const M = m[A] + m[B] + m[C], sx = -(m[A] * dax + m[C] * dcx) / M, sy = -(m[A] * day + m[C] * dcy) / M;
+    x[A] += dax + sx; y[A] += day + sy; x[C] += dcx + sx; y[C] += dcy + sy; x[B] += sx; y[B] += sy;
+  }
+  observe() {
+    const o = this.obs, x = this.x, y = this.y, qx = this.qx, qy = this.qy; let k = 0;
+    for (let j = 1; j < NJ; j++) o[k++] = (this.ang[j] - JD[j][5]) / 1.5;
+    for (let j = 1; j < NJ; j++) o[k++] = clamp(wrap(this.ang[j] - this.jprev[j]) * 6, -3, 3);
+    const tx = x[1] - x[2], ty = y[1] - y[2], tl = Math.hypot(tx, ty) || 1;
+    o[k++] = tx / tl; o[k++] = ty / tl;
+    const tpx = qx[1] - qx[2], tpy = qy[1] - qy[2];
+    o[k++] = clamp(wrap(Math.atan2(ty, tx) - Math.atan2(tpy, tpx)) * 6, -3, 3);
+    o[k++] = clamp((x[2] - qx[2]) / DT * 0.3, -3, 3); o[k++] = clamp((y[2] - qy[2]) / DT * 0.3, -3, 3);
+    o[k++] = clamp(y[2] - this.sy - 0.95, -2, 2);
+    o[k++] = (this.cn[4] || this.cn[5]) ? 1 : 0; o[k++] = (this.cn[7] || this.cn[8]) ? 1 : 0;
+    o[k++] = tileAt(this.grid, x[2], y[2]) === T.WATER ? 1 : 0; o[k++] = tileAt(this.grid, x[0], y[0]) === T.WATER ? 1 : 0;
+    const tg = this.target;
+    if (tg) { o[k++] = clamp(tg.x - x[2], -3, 3) / 3; o[k++] = clamp(tg.y - y[2], -3, 3) / 3; o[k++] = clamp((tg.x - tg.qx) / DT * 0.2, -2, 2); o[k++] = clamp((tg.y - tg.qy) / DT * 0.2, -2, 2); }
+    else { o[k++] = 0; o[k++] = 0; o[k++] = 0; o[k++] = 0; }
+    if (this.goal && tg) { o[k++] = clamp((this.goal.x + 0.6 - tg.x) / 10, -1, 1); o[k++] = clamp((this.goal.y + 0.8 - tg.y) / 3, -1, 1); }
+    else { o[k++] = 0; o[k++] = 0; }
+    const ph = this.t * DT * 6.283185307179586;
+    o[k++] = Math.sin(ph * 1.5); o[k++] = Math.cos(ph * 1.5);
+  }
+  collideTiles(i, isObj) {
+    // circle vs solid tiles; returns tile type of contact
+    const P = isObj ? i : null;
+    let x = isObj ? P.x : this.x[i], y = isObj ? P.y : this.y[i];
+    const r = isObj ? P.r : this.r[i], grid = this.grid;
+    const tx0 = Math.floor((x - r) / TILE), tx1 = Math.floor((x + r) / TILE), ty0 = Math.floor((y - r) / TILE), ty1 = Math.floor((y + r) / TILE);
+    let hit = 0, nxs = 0, nys = 0;
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      let t;
+      if (tx < 0 || tx >= GW || ty < 0) t = T.STONE; else if (ty >= GH) continue; else t = grid[ty * GW + tx];
+      if (!SOLID[t]) continue;
+      const bx0 = tx * TILE, by0 = ty * TILE, bx1 = bx0 + TILE, by1 = by0 + TILE;
+      const cx = x < bx0 ? bx0 : x > bx1 ? bx1 : x, cy = y < by0 ? by0 : y > by1 ? by1 : y;
+      let dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy, nx, ny, pen;
+      if (d2 > r * r) continue;
+      if (d2 > 1e-12) { const d = Math.sqrt(d2); nx = dx / d; ny = dy / d; pen = r - d; }
+      else { // center inside: push out through the nearest open face
+        const up = by1 - y, dn = y - by0, lf = x - bx0, rt = bx1 - x;
+        const sol = (ax, ay) => ax < 0 || ax >= GW || ay < 0 ? 1 : ay >= GH ? 0 : SOLID[grid[ay * GW + ax]];
+        let best = 1e9; nx = 0; ny = 1;
+        if (!sol(tx, ty + 1) && up < best) { best = up; nx = 0; ny = 1; }
+        if (!sol(tx, ty - 1) && dn < best) { best = dn; nx = 0; ny = -1; }
+        if (!sol(tx - 1, ty) && lf < best) { best = lf; nx = -1; ny = 0; }
+        if (!sol(tx + 1, ty) && rt < best) { best = rt; nx = 1; ny = 0; }
+        if (best === 1e9) best = up;
+        pen = best + r;
+      }
+      x += nx * pen; y += ny * pen; hit = t; nxs = nx; nys = ny;
+      // kill normal velocity (bounce for balls)
+      if (isObj) {
+        const vn = (x - P.qx) * nx + (y - P.qy) * ny;
+        if (vn < 0) { const e = P.bag ? 0.2 : 0.55; P.qx += (1 + e) * vn * nx; P.qy += (1 + e) * vn * ny; }
+      } else {
+        const vn = (x - this.qx[i]) * nx + (y - this.qy[i]) * ny;
+        if (vn < 0) { this.qx[i] += vn * nx; this.qy[i] += vn * ny; }
+      }
+    }
+    if (isObj) { P.x = x; P.y = y; if (hit) { P.cnx = nxs; P.cny = nys; } }
+    else { this.x[i] = x; this.y[i] = y; if (hit) { this.cn[i] = hit; this.cnx[i] = nxs; this.cny[i] = nys; } }
+    return hit;
+  }
+  collideObjSeg(o, first) {
+    const x = this.x, y = this.y, m = this.m;
+    for (let s = 0; s < SEG.length; s++) {
+      const a = SEG[s][0], b = SEG[s][1];
+      const ex = x[b] - x[a], ey = y[b] - y[a], l2 = ex * ex + ey * ey;
+      let t = ((o.x - x[a]) * ex + (o.y - y[a]) * ey) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const cx = x[a] + ex * t, cy = y[a] + ey * t, dx = o.x - cx, dy = o.y - cy, rr = o.r + SEG[s][2];
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= rr * rr || d2 < 1e-12) continue;
+      const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, pen = rr - d;
+      if (first) {
+        const vsx = (x[a] - this.qx[a]) * (1 - t) + (x[b] - this.qx[b]) * t, vsy = (y[a] - this.qy[a]) * (1 - t) + (y[b] - this.qy[b]) * t;
+        const vn = ((o.x - o.qx) - vsx) * nx + ((o.y - o.qy) - vsy) * ny;
+        if (vn < 0) { const sp = -vn / DT; const tg = SEG[s][3]; if (tg === 1) this.armHit += sp; else if (tg === 2) this.legHit += sp; else if (tg === 3 && !o.bag) this.headHit += sp; o.hit = 6; }
+      }
+      const wo = 1 / o.m, wa = (1 - t) * (1 - t) / m[a], wb = t * t / m[b], lam = pen / (wo + wa + wb);
+      o.x += nx * lam * wo; o.y += ny * lam * wo;
+      x[a] -= nx * lam * (1 - t) / m[a]; y[a] -= ny * lam * (1 - t) / m[a];
+      x[b] -= nx * lam * t / m[b]; y[b] -= ny * lam * t / m[b];
+    }
+  }
+  step() {
+    if (this.done) return true;
+    const x = this.x, y = this.y, qx = this.qx, qy = this.qy, grid = this.grid, cfg = this.cfg;
+    const str = cfg.strength || 1, kp = 0.22 * str, kd = 0.45, maxC = 0.045 * str;
+    for (let j = 0; j < NJ; j++) this.ang[j] = this.jointAngle(j);
+    if ((this.t & 1) === 0 && this.params) { this.observe(); forward(this.params, this.obs, this.act); }
+    // muscles
+    for (let j = 0; j < NJ; j++) {
+      const d = JD[j], ang = this.ang[j], om = wrap(ang - this.jprev[j]);
+      const tgt = d[9] ? clamp(d[5] + this.act[j - 1] * d[6], d[7], d[8]) : d[5];
+      let c = (d[9] ? kp : 0.4) * wrap(tgt - ang) - kd * om;
+      const mc = d[9] ? maxC : 0.1; c = c > mc ? mc : c < -mc ? -mc : c;
+      this.rotateJoint(j, c); this.jprev[j] = ang;
+    }
+    // integrate
+    for (let i = 0; i < NP; i++) {
+      const w = tileAt(grid, x[i], y[i]) === T.WATER, dmp = w ? 0.985 : 0.999;
+      const vx = (x[i] - qx[i]) * dmp, vy = (y[i] - qy[i]) * dmp;
+      qx[i] = x[i]; qy[i] = y[i]; x[i] += vx; y[i] += vy + (w ? G * (this.b[i] - 1) : -G) * DT2; this.cn[i] = 0;
+    }
+    // water drag on limbs (this is what makes swimming possible)
+    for (let s = 0; s < SEG.length; s++) {
+      const a = SEG[s][0], b = SEG[s][1], mx = (x[a] + x[b]) / 2, my = (y[a] + y[b]) / 2;
+      if (tileAt(grid, mx, my) !== T.WATER) continue;
+      const ex = x[b] - x[a], ey = y[b] - y[a], l = Math.hypot(ex, ey) || 1, nx = -ey / l, ny = ex / l;
+      const vn = ((x[a] - qx[a]) + (x[b] - qx[b])) / 2 * nx + ((y[a] - qy[a]) + (y[b] - qy[b])) / 2 * ny;
+      const F = 5 * l * (1 + SEG[s][2] * 4);
+      const ka = Math.min(0.8, F * 0.5 / this.m[a]), kb = Math.min(0.8, F * 0.5 / this.m[b]);
+      x[a] -= nx * vn * ka; y[a] -= ny * vn * ka; x[b] -= nx * vn * kb; y[b] -= ny * vn * kb;
+    }
+    // objects
+    for (const o of this.objs) {
+      o.cnx = 0; o.cny = 0;
+      if (o.bag) {
+        const vx = (o.x - o.qx) * 0.97, vy = (o.y - o.qy) * 0.97; o.qx = o.x; o.qy = o.y;
+        o.x += vx + (o.ax - o.x) * 0.012; o.y += vy + (o.ay - o.y) * 0.03;
+      } else {
+        const w = tileAt(grid, o.x, o.y) === T.WATER, dmp = w ? 0.97 : 0.998;
+        const vx = (o.x - o.qx) * dmp, vy = (o.y - o.qy) * dmp; o.qx = o.x; o.qy = o.y;
+        o.x += vx; o.y += vy + (w ? G * 2 : -G) * DT2; o.ang -= vx / o.r;
+      }
+      if (o.hit > 0) o.hit--;
+    }
+    this.armHit = 0; this.legHit = 0; this.headHit = 0;
+    // constraints
+    for (let it = 0; it < ITER; it++) {
+      for (let s = 0; s < SEG.length; s++) {
+        const a = SEG[s][0], b = SEG[s][1], dx = x[b] - x[a], dy = y[b] - y[a], d = Math.hypot(dx, dy) || 1e-9;
+        const wa = 1 / this.m[a], wb = 1 / this.m[b], k = (d - this.len[s]) / (d * (wa + wb));
+        x[a] += dx * k * wa; y[a] += dy * k * wa; x[b] -= dx * k * wb; y[b] -= dy * k * wb;
+      }
+      for (let j = 0; j < NJ; j++) {
+        const d = JD[j], a = this.jointAngle(j);
+        if (a < d[7] || a > d[8]) { const e1 = wrap(d[7] - a), e2 = wrap(d[8] - a); this.rotateJoint(j, (Math.abs(e1) < Math.abs(e2) ? e1 : e2) * 0.5); }
+      }
+      for (const o of this.objs) this.collideObjSeg(o, it === 0);
+      for (let i = 0; i < NP; i++) this.collideTiles(i, false);
+      for (const o of this.objs) this.collideTiles(o, true);
+    }
+    // friction
+    for (let i = 0; i < NP; i++) if (this.cn[i]) {
+      const tx = -this.cny[i], ty = this.cnx[i], vt = (x[i] - qx[i]) * tx + (y[i] - qy[i]) * ty, f = FRIC[this.cn[i]];
+      x[i] -= tx * vt * f; y[i] -= ty * vt * f;
+    }
+    for (const o of this.objs) if (o.cnx || o.cny) {
+      const tx = -o.cny, ty = o.cnx, vt = (o.x - o.qx) * tx + (o.y - o.qy) * ty;
+      o.x -= tx * vt * 0.03; o.y -= ty * vt * 0.03;
+    }
+    this.t++;
+    this.reward();
+    return this.done;
+  }
+  add(k, v) { const w = this.cfg.rewards[k]; if (!w) return; this.total += w * v; this.parts[k] = (this.parts[k] || 0) + w * v; }
+  reward() {
+    const x = this.x, y = this.y, R = this.cfg.rewards;
+    if (R.forward) this.add('forward', 10 * (x[2] - this.lastX));
+    if (R.backward) this.add('backward', -10 * (x[2] - this.lastX));
+    this.lastX = x[2];
+    if (R.upright) { const fy = Math.min(y[4], y[5], y[7], y[8]); const hh = this.cfg.headH || 1.6; this.add('upright', DT * clamp(1 - Math.abs(y[0] - fy - hh) / 0.6, 0, 1)); }
+    if (y[2] > this.maxY) { if (R.jump) this.add('jump', 10 * (y[2] - this.maxY)); this.maxY = y[2]; }
+    if (this.armHit) this.add('punch', this.armHit);
+    if (this.legHit) this.add('kick', this.legHit);
+    const tg = this.target;
+    if (tg) {
+      const d = Math.hypot(tg.x - x[2], tg.y - y[2]); this.add('approach', 5 * (this.lastAppr - d)); this.lastAppr = d;
+      if (!tg.bag) { this.add('ballFwd', 10 * (tg.x - this.lastBall)); this.lastBall = tg.x; }
+    }
+    if (this.goal && tg && !tg.bag) {
+      const gd = this.goalDist(); this.add('goal', 5 * (this.lastGoal - gd)); this.lastGoal = gd;
+      const g = this.goal;
+      if (!this.scored && tg.x > g.x && tg.x < g.x + 1.2 && tg.y > g.y && tg.y < g.y + 1.6) { this.scored = true; this.add('goal', 50); this.done = true; }
+    }
+    if (R.breath && tileAt(this.grid, x[0], y[0] + 0.05) !== T.WATER) this.add('breath', DT);
+    const fy = Math.min(y[4], y[5], y[7], y[8]), cn = this.cn;
+    if (R.handstand) this.add('handstand', DT * clamp((fy - y[0]) / 0.9, 0, 1));
+    const ta = Math.atan2(y[1] - y[2], x[1] - x[2]); this.rot += wrap(ta - this.torsoA); this.torsoA = ta;
+    if (Math.abs(this.rot) > this.maxRot) { this.add('spin', 5 * (Math.abs(this.rot) - this.maxRot) / 6.283185307179586); this.maxRot = Math.abs(this.rot); }
+    if (R.air) { let c = 0; for (let i = 0; i < NP; i++) c |= cn[i]; if (!c && tileAt(this.grid, x[2], y[2]) !== T.WATER) this.add('air', 2 * DT); }
+    if (R.oneLeg) { const l = cn[4] || cn[5], r = cn[7] || cn[8], up = y[0] - fy > 1.4; let other = 0; for (let i = 0; i < 4; i++) other |= cn[i]; for (let i = 9; i < NP; i++) other |= cn[i];
+      if ((l ? 1 : 0) + (r ? 1 : 0) === 1 && up && !other) this.add('oneLeg', DT); }
+    if (R.banzai && y[10] > y[0] && y[12] > y[0]) this.add('banzai', DT);
+    if (R.dance) { let s = 0; for (let j = 1; j < NJ; j++) s += Math.abs(wrap(this.ang[j] - this.jprev[j])); this.add('dance', DT * Math.min(1, s / DT / 40)); }
+    if (this.headHit) this.add('header', this.headHit);
+    if (tg && !tg.bag && R.juggle) this.add('juggle', 2 * DT * clamp((tg.y - this.sy - 0.3) / 1.2, 0, 1));
+    if (R.swing) { let d = 0; for (const o of this.objs) if (o.bag) d = Math.max(d, Math.hypot(o.x - o.ax, o.y - o.ay)); this.add('swing', 2 * DT * clamp(d / 0.8, 0, 1)); }
+    if (R.dive && tileAt(this.grid, x[0], y[0]) === T.WATER) this.add('dive', DT);
+    if (R.sit && y[0] - fy > 0.9 && y[2] - fy < 0.55 && !cn[0] && !cn[1] && !cn[2]) this.add('sit', DT);
+    if (R.energy) { let s = 0; for (let a = 0; a < NA; a++) s += this.act[a] * this.act[a]; this.add('energy', -DT * s / NA); }
+    if (!this.fallen && (this.cn[0] || this.cn[1])) {
+      this.fallen = true; this.add('fallPen', -10);
+      if (this.cfg.fallEnd) this.done = true;
+    }
+    if (this.t * DT >= this.cfg.duration) this.done = true;
+  }
+}
+
+// ---------- evolution strategies trainer ----------
+class Trainer {
+  constructor(world, cfg, theta) {
+    this.world = world; this.cfg = cfg;
+    this.theta = theta ? Float32Array.from(theta) : initParams();
+    this.pop = cfg.pop || 32; this.sigma = 0.06; this.lr = 0.025;
+    this.m = new Float32Array(NPARAM); this.v = new Float32Array(NPARAM); this.adamT = 0;
+    this.episodes = 0; this.gen = 0; this.history = []; this.best = -Infinity; this.bestParams = Float32Array.from(this.theta);
+    this.sim = new Sim(world, cfg); this.cur = new Float32Array(NPARAM);
+    this.newGen();
+  }
+  newGen() {
+    const P = this.pop, n = NPARAM;
+    if (!this.eps || this.eps.length !== (P / 2) * n) this.eps = new Float32Array((P / 2) * n);
+    for (let i = 0; i < this.eps.length; i++) this.eps[i] = randn();
+    this.fit = new Float64Array(P); this.idx = 0; this.startInd();
+  }
+  startInd() {
+    const k = this.idx >> 1, sg = (this.idx & 1) ? -this.sigma : this.sigma, n = NPARAM, off = k * n;
+    for (let i = 0; i < n; i++) this.cur[i] = this.theta[i] + sg * this.eps[off + i];
+    this.sim.params = this.cur; this.sim.reset();
+  }
+  refresh(world, cfg) {
+    this.world = world; this.cfg = cfg; this.sim.setWorld(world); this.sim.setCfg(cfg);
+    if ((cfg.pop || 32) !== this.pop) { this.pop = cfg.pop || 32; this.newGen(); } else this.startInd();
+  }
+  tick() { // one physics step; returns true when an episode finished
+    if (!this.sim.step()) return false;
+    this.fit[this.idx] = this.sim.total; this.episodes++;
+    if (this.sim.total > this.best) { this.best = this.sim.total; this.bestParams.set(this.cur); }
+    this.idx++;
+    if (this.idx >= this.pop) this.update(); else this.startInd();
+    return true;
+  }
+  update() {
+    const P = this.pop, n = NPARAM, f = this.fit;
+    const order = Array.from({ length: P }, (_, i) => i).sort((a, b) => f[a] - f[b]);
+    const rk = new Float64Array(P); order.forEach((i, r) => rk[i] = r / (P - 1) - 0.5);
+    const g = new Float64Array(n);
+    for (let k = 0; k < P / 2; k++) { const w = rk[2 * k] - rk[2 * k + 1], off = k * n; if (w) for (let i = 0; i < n; i++) g[i] += w * this.eps[off + i]; }
+    this.adamT++;
+    const b1 = 0.9, b2 = 0.999, c1 = 1 - Math.pow(b1, this.adamT), c2 = 1 - Math.pow(b2, this.adamT);
+    for (let i = 0; i < n; i++) {
+      const gi = g[i] / (P * this.sigma) - 0.002 * this.theta[i];
+      this.m[i] = b1 * this.m[i] + (1 - b1) * gi; this.v[i] = b2 * this.v[i] + (1 - b2) * gi * gi;
+      this.theta[i] += this.lr * (this.m[i] / c1) / (Math.sqrt(this.v[i] / c2) + 1e-8);
+    }
+    let s = 0, mx = -Infinity; for (let i = 0; i < P; i++) { s += f[i]; if (f[i] > mx) mx = f[i]; }
+    this.history.push([s / P, mx]); if (this.history.length > 4000) this.history.splice(0, this.history.length - 4000);
+    this.gen++; this.newGen();
+  }
+}
+
+const API = { TILE, GW, GH, T, SOLID, DT, PD, SEG, JD, NP, REWARDS, PRESETS, NPARAM, Sim, Trainer, emptyWorld, tileAt, initParams };
+if (typeof module !== 'undefined') module.exports = API; else root.Lab = API;
+})(this);
+
+</script>
+<script>
+{
+const {TILE,GW,GH,T,PRESETS,REWARDS,Sim,Trainer,tileAt,NPARAM}=Lab;
+const $=id=>document.getElementById(id);
+const TOOLS=[{k:'dirt',n:'土',c:'#8b5a2b',t:T.DIRT},{k:'stone',n:'石',c:'#8d949b',t:T.STONE},{k:'ice',n:'氷',c:'#bfe9ff',t:T.ICE},{k:'water',n:'水',c:'#2f7fd8',t:T.WATER},
+  {k:'ball',n:'ボール',c:'#ffffff'},{k:'bag',n:'サンドバッグ',c:'#d6452b'},{k:'goal',n:'ゴール',c:'#e9edf1'},{k:'start',n:'スタート',c:'#ffc81e'},{k:'erase',n:'消す',c:'#8fd0f5'}];
+let world,cfg,trainer,demo,preview,tab='build',tool='dirt',running=false,target=Infinity,mode='watch',spd=1,who='mean',follow=true,task='run',undo=[],lastRate=0;
+const toastEl=$('toast');let tt;function toast(s){toastEl.textContent=s;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2200)}
+
+// ---------- setup ----------
+function setTask(k,quiet){
+  const P=PRESETS[k];task=k;world=P.make();
+  cfg={rewards:{...P.rewards},fallEnd:P.fallEnd,duration:P.duration,strength:+(cfg&&cfg.strength||1),pop:+(cfg&&cfg.pop||32),headH:P.headH||1.6};
+  undo=[];newAI();syncUI();
+  document.querySelectorAll('#tasks .chip').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  if(!quiet)toast(`「${P.name}」の実験場と報酬をセットしました`);
+}
+function newAI(theta){trainer=new Trainer(world,cfg,theta);demo=new Sim(world,cfg);preview=new Sim(world,cfg);resetDemo();running=false;target=Infinity;updGo()}
+function resetDemo(){demo.params=Float32Array.from(who==='best'&&trainer.gen?trainer.bestParams:trainer.theta);demo.reset()}
+function worldChanged(){trainer.refresh(world,cfg);demo.reset();preview.reset()}
+
+$('tasks').insertAdjacentHTML('beforeend',Object.entries(PRESETS).map(([k,p])=>`<button class="chip" data-k="${k}">${p.name}</button>`).join(''));
+$('tasks').onclick=e=>{const b=e.target.closest('.chip');if(b)setTask(b.dataset.k)};
+$('tools').innerHTML=TOOLS.map(t=>`<button class="tool${t.k===tool?' on':''}" data-k="${t.k}"><span class="sw" style="background:${t.c}"></span>${t.n}</button>`).join('');
+$('tools').onclick=e=>{const b=e.target.closest('.tool');if(!b)return;tool=b.dataset.k;document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('on',x===b))};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+tab))};
+
+// rewards UI
+const rrow=r=>`<div class="rw" data-k="${r.k}"><label><input type="checkbox">${r.name}<span class="w"></span></label><small>${r.desc}</small><input type="range" class="wt" min="0.1" max="3" step="0.1" value="1" aria-label="${r.name}の重み">${r.param?`<div class="pr"><span>${r.param.label}</span><input type="range" min="${r.param.min}" max="${r.param.max}" step="${r.param.step}" value="${r.param.def}" data-p="${r.param.key}" aria-label="${r.param.label}"><b></b></div>`:''}</div>`;
+$('rlist').innerHTML='<h3>基本</h3>'+REWARDS.filter(r=>!r.fun).map(rrow).join('')+'<h3>おもしろ</h3>'+REWARDS.filter(r=>r.fun).map(rrow).join('');
+$('rlist').addEventListener('input',e=>{const row=e.target.closest('.rw');if(!row)return;const k=row.dataset.k;
+  if(e.target.dataset.p){cfg[e.target.dataset.p]=+e.target.value;syncUI();return}
+  const on=row.querySelector('[type=checkbox]').checked,w=+row.querySelector('.wt').value;
+  if(on)cfg.rewards[k]=w;else delete cfg.rewards[k];syncUI()});
+$('dur').onchange=e=>{cfg.duration=+e.target.value};
+$('fallEnd').onchange=e=>{cfg.fallEnd=e.target.checked};
+$('str').oninput=e=>{cfg.strength=+e.target.value};
+$('pop').onchange=e=>{cfg.pop=+e.target.value;trainer.refresh(world,cfg)};
+$('spd').onchange=e=>{spd=+e.target.value};
+$('who').onchange=e=>{who=e.target.value;resetDemo()};
+function syncUI(){
+  document.querySelectorAll('.rw').forEach(row=>{const k=row.dataset.k,w=cfg.rewards[k];
+    row.querySelector('[type=checkbox]').checked=!!w;row.classList.toggle('off',!w);
+    const r=row.querySelector('.wt');if(w)r.value=w;
+    const pr=row.querySelector('[data-p]');if(pr){const v=cfg[pr.dataset.p]??+pr.defaultValue;pr.value=v;row.querySelector('.pr b').textContent=(+v).toFixed(2)+'m'}row.querySelector('.w').textContent=w?'×'+(+w).toFixed(1):'';});
+  $('dur').value=cfg.duration;$('fallEnd').checked=cfg.fallEnd;$('str').value=cfg.strength;$('pop').value=cfg.pop;
+}
+
+// learning controls
+function updGo(){const g=$('go');g.textContent=running?'一時停止':(trainer.episodes?'学習を再開':'学習スタート');g.classList.toggle('stop',running)}
+$('go').onclick=()=>{running=!running;if(running&&trainer.episodes>=target)target=Infinity;updGo();if(running&&tab==='build')toast('学習中も環境を編集できます')};
+document.querySelectorAll('.btn.add').forEach(b=>b.onclick=()=>{const n=+b.dataset.n;target=(running&&target!==Infinity?target:trainer.episodes)+n;
+  if(n>=1000&&mode==='watch'){setMode('fast')}running=true;updGo();toast(`あと${n.toLocaleString()}回 学習します`)});
+function setMode(m){mode=m;document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));resetDemo()}
+$('mode').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+$('camb').onclick=()=>{follow=!follow;$('camb').textContent='カメラ: '+(follow?'追いかける':'全体')};
+$('resetAI').onclick=()=>{newAI();toast('AIの脳をリセットしました')};
+
+// save / load
+function pack(){return JSON.stringify({v:1,task,grid:Array.from(world.grid),objects:world.objects,cfg,theta:Array.from(trainer.theta,v=>+v.toFixed(5)),
+  best:trainer.best,bestParams:Array.from(trainer.bestParams,v=>+v.toFixed(5)),episodes:trainer.episodes,gen:trainer.gen,history:trainer.history.slice(-1500)})}
+function unpack(s){const d=JSON.parse(s);if(!d||d.v!==1||d.theta.length!==NPARAM)throw 0;
+  task=d.task;world={grid:Uint8Array.from(d.grid),objects:d.objects};cfg=d.cfg;newAI(d.theta);
+  Object.assign(trainer,{best:d.best,episodes:d.episodes,gen:d.gen,history:d.history});trainer.bestParams=Float32Array.from(d.bestParams);
+  resetDemo();syncUI();document.querySelectorAll('#tasks .chip').forEach(b=>b.classList.toggle('on',b.dataset.k===task))}
+$('save').onclick=()=>{try{localStorage.setItem('bodyAiLab',pack());toast('このブラウザに保存しました')}catch(e){toast('保存できませんでした（書き出しを使ってください）')}};
+$('load').onclick=()=>{try{const s=localStorage.getItem('bodyAiLab');if(!s)return toast('保存データがありません');unpack(s);toast('読み込みました')}catch(e){toast('読み込めませんでした')}};
+$('exp').onclick=async()=>{const s=pack();$('io').value=s;try{await navigator.clipboard.writeText(s);toast('コピーしました')}catch(e){$('io').select();toast('テキストを選択しました。コピーしてください')}};
+$('imp').onclick=()=>{try{unpack($('io').value.trim());toast('読み込みました')}catch(e){toast('データの形式が正しくありません')}};
+
+// ---------- editor ----------
+const cv=$('cv'),ctx=cv.getContext('2d');let cam={s:1,ox:0,oy:0},hover=null,painting=0;
+function toWorld(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*devicePixelRatio/cam.s+cam.ox,y:(cv.height-(e.clientY-r.top)*devicePixelRatio)/cam.s+cam.oy}}
+function snapshot(){undo.push({grid:world.grid.slice(),objects:world.objects.map(o=>({...o}))});if(undo.length>50)undo.shift()}
+$('undo').onclick=()=>{const u=undo.pop();if(!u)return toast('これ以上戻せません');world.grid.set(u.grid);world.objects=u.objects;worldChanged()};
+$('clearW').onclick=()=>{snapshot();const st=world.objects.find(o=>o.type==='start');world.grid.fill(0);for(let x=0;x<GW;x++){world.grid[x]=T.STONE;world.grid[GW+x]=T.DIRT}
+  world.objects=[{type:'start',x:st?st.x:3,y:1}];worldChanged()};
+function apply(p,erase){
+  const tx=Math.floor(p.x/TILE),ty=Math.floor(p.y/TILE);if(tx<0||tx>=GW||ty<0||ty>=GH)return;
+  const t=TOOLS.find(t=>t.k===(erase?'erase':tool)),cx=(tx+.5)*TILE,cy=(ty+.5)*TILE,O=world.objects;
+  if(t.k==='erase'){const i=O.findIndex(o=>o.type!=='start'&&Math.hypot((o.type==='goal'?o.x+.6:o.x)-p.x,(o.type==='goal'?o.y+.8:o.y)-p.y)<(o.type==='goal'?1:.45));
+    if(i>=0)O.splice(i,1);else world.grid[ty*GW+tx]=0}
+  else if(t.t!==undefined)world.grid[ty*GW+tx]=t.t;
+  else if(painting>1)return; // objects: one per click
+  else if(t.k==='ball')O.push({type:'ball',x:cx,y:cy});
+  else if(t.k==='bag')O.push({type:'bag',x:cx,y:cy});
+  else if(t.k==='goal'){world.objects=O.filter(o=>o.type!=='goal');world.objects.push({type:'goal',x:tx*TILE,y:ty*TILE})}
+  else if(t.k==='start'){world.objects=O.filter(o=>o.type!=='start');world.objects.push({type:'start',x:cx,y:ty*TILE})}
+  worldChanged();
+}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{if(tab!=='build'){if(tab==='learn'||tab==='reward')toast('① 環境タブで編集できます');return}
+  snapshot();painting=1;cv.setPointerCapture(e.pointerId);apply(toWorld(e),e.button===2)});
+cv.addEventListener('pointermove',e=>{hover=toWorld(e);if(painting){painting++;apply(hover,e.buttons===2)}});
+cv.addEventListener('pointerup',()=>painting=0);cv.addEventListener('pointerleave',()=>hover=null);
+
+// ---------- drawing ----------
+function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}
+const ro=new ResizeObserver(()=>{resize();resizeChart()});ro.observe($('stage'));
+const X=x=>(x-cam.ox)*cam.s,Y=y=>cv.height-(y-cam.oy)*cam.s;
+function hash(a,b){let h=a*374761393+b*668265263;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967295}
+function drawTiles(edit){
+  const s=cam.s,g=world.grid,x0=Math.max(0,Math.floor(cam.ox/TILE)),x1=Math.min(GW-1,Math.floor((cam.ox+cv.width/s)/TILE)),y1=Math.min(GH-1,Math.floor((cam.oy+cv.height/s)/TILE)),y0=Math.max(0,Math.floor(cam.oy/TILE));
+  const ts=TILE*s+.6;
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const t=g[ty*GW+tx];if(!t||t===T.WATER)continue;
+    const px=X(tx*TILE),py=Y((ty+1)*TILE),above=ty+1<GH?g[(ty+1)*GW+tx]:0;
+    if(t===T.DIRT){ctx.fillStyle='#8b5a2b';ctx.fillRect(px,py,ts,ts);ctx.fillStyle='#74491f';
+      for(let k=0;k<3;k++){const h=hash(tx*3+k,ty);ctx.fillRect(px+h*ts*.8,py+hash(ty,tx*3+k)*ts*.8,ts*.14,ts*.14)}
+      if(!above||above===T.WATER){ctx.fillStyle='#5cbf3a';ctx.fillRect(px,py,ts,ts*.24);ctx.fillStyle='#46a02a';ctx.fillRect(px,py+ts*.2,ts,ts*.06)}}
+    else if(t===T.STONE){ctx.fillStyle='#8d949b';ctx.fillRect(px,py,ts,ts);ctx.fillStyle='#767d85';
+      for(let k=0;k<3;k++){const h=hash(tx,ty*3+k);ctx.fillRect(px+h*ts*.75,py+hash(ty*3+k,tx)*ts*.75,ts*.22,ts*.16)}}
+    else if(t===T.ICE){ctx.fillStyle='#bfe9ff';ctx.fillRect(px,py,ts,ts);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=ts*.07;ctx.beginPath();ctx.moveTo(px+ts*.2,py+ts*.7);ctx.lineTo(px+ts*.6,py+ts*.3);ctx.stroke()}
+    ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(px,py+ts-ts*.07,ts,ts*.07)}
+  if(edit){ctx.strokeStyle='rgba(20,30,40,.08)';ctx.lineWidth=1;ctx.beginPath();
+    for(let tx=x0;tx<=x1+1;tx++){ctx.moveTo(X(tx*TILE),0);ctx.lineTo(X(tx*TILE),cv.height)}for(let ty=y0;ty<=y1+1;ty++){ctx.moveTo(0,Y(ty*TILE));ctx.lineTo(cv.width,Y(ty*TILE))}ctx.stroke()}
+}
+function drawWater(time){
+  const s=cam.s,g=world.grid,ts=TILE*s+.6;ctx.fillStyle='rgba(40,125,225,.42)';
+  for(let ty=0;ty<GH;ty++)for(let tx=0;tx<GW;tx++)if(g[ty*GW+tx]===T.WATER){const px=X(tx*TILE),py=Y((ty+1)*TILE);if(px>cv.width||px+ts<0)continue;
+    const l=Math.round(px),r=Math.round(X((tx+1)*TILE)),t0=Math.round(py),b0=Math.round(Y(ty*TILE));
+    const top=!(ty+1<GH&&g[(ty+1)*GW+tx]===T.WATER),wv=top?Math.round(Math.sin(time*2+tx*.9)*ts*.06+ts*.1):0;ctx.fillRect(l,t0+wv,r-l,b0-t0-wv);
+    if(top){ctx.fillStyle='rgba(220,245,255,.8)';ctx.fillRect(l,t0+wv,r-l,Math.max(2,ts*.05));ctx.fillStyle='rgba(40,125,225,.42)'}}
+}
+function limb(sim,a,b,w,col){const s=cam.s;ctx.lineCap='round';ctx.strokeStyle='#1d2228';ctx.lineWidth=(w*2+.035)*s;ctx.beginPath();ctx.moveTo(X(sim.x[a]),Y(sim.y[a]));ctx.lineTo(X(sim.x[b]),Y(sim.y[b]));ctx.stroke();
+  ctx.strokeStyle=col;ctx.lineWidth=w*2*s;ctx.stroke()}
+function drawBody(sim){
+  const s=cam.s,back='#c9950c',front='#ffc81e';
+  limb(sim,1,9,.05,back);limb(sim,9,10,.045,back);limb(sim,2,3,.075,back);limb(sim,3,4,.06,back);limb(sim,4,5,.04,back);
+  limb(sim,1,2,.13,front);
+  limb(sim,2,6,.075,front);limb(sim,6,7,.06,front);limb(sim,7,8,.04,front);
+  const hx=X(sim.x[0]),hy=Y(sim.y[0]),hr=.12*s,ang=Math.atan2(sim.y[0]-sim.y[1],sim.x[0]-sim.x[1]);
+  ctx.fillStyle=front;ctx.strokeStyle='#1d2228';ctx.lineWidth=.035*s;ctx.beginPath();ctx.arc(hx,hy,hr,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#1d2228';ctx.beginPath();ctx.moveTo(hx,hy);ctx.arc(hx,hy,hr*.7,-ang,-ang+Math.PI/2);ctx.fill();ctx.beginPath();ctx.moveTo(hx,hy);ctx.arc(hx,hy,hr*.7,-ang+Math.PI,-ang+Math.PI*1.5);ctx.fill();
+  limb(sim,1,11,.05,front);limb(sim,11,12,.045,front);
+  ctx.fillStyle='#1d2228';for(const i of[2,6,11,12])ctx.beginPath(),ctx.arc(X(sim.x[i]),Y(sim.y[i]),.025*s,0,7),ctx.fill();
+}
+function drawObjs(sim,edit){
+  const s=cam.s;
+  for(const o of world.objects)if(o.type==='goal'){const x0=X(o.x),x1=X(o.x+1.2),y0=Y(o.y),y1=Y(o.y+1.6);
+    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;ctx.beginPath();for(let k=1;k<6;k++){ctx.moveTo(x0+(x1-x0)*k/6,y1);ctx.lineTo(x0+(x1-x0)*k/6,y0)}for(let k=1;k<8;k++){ctx.moveTo(x0,y1+(y0-y1)*k/8);ctx.lineTo(x1,y1+(y0-y1)*k/8)}ctx.stroke();
+    ctx.strokeStyle='#fff';ctx.lineWidth=.07*s;ctx.lineCap='square';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0,y1);ctx.lineTo(x1,y1);ctx.lineTo(x1,y0);ctx.stroke();
+    if(sim&&sim.scored){ctx.fillStyle='#fff';ctx.font=`800 ${.45*s}px "M PLUS Rounded 1c"`;ctx.textAlign='center';ctx.fillText('GOAL!',(x0+x1)/2,y1-.2*s)}}
+  else if(o.type==='start'&&edit){const x=X(o.x),y=Y(o.y);ctx.strokeStyle='#1d2228';ctx.lineWidth=.04*s;ctx.beginPath();ctx.moveTo(x-.35*s,y);ctx.lineTo(x-.35*s,y-.9*s);ctx.stroke();
+    ctx.fillStyle='#ff5233';ctx.beginPath();ctx.moveTo(x-.35*s,y-.9*s);ctx.lineTo(x+.05*s,y-.78*s);ctx.lineTo(x-.35*s,y-.64*s);ctx.fill()}
+  const objs=sim?sim.objs:world.objects.filter(o=>o.type==='ball'||o.type==='bag').map(o=>({bag:o.type==='bag',x:o.x,y:o.y,ax:o.x,ay:o.y,r:o.type==='bag'?.3:.2,ang:0,hit:0}));
+  for(const o of objs){const x=X(o.x),y=Y(o.y),r=o.r*s;
+    if(o.bag){ctx.strokeStyle='#3b3f45';ctx.lineWidth=.03*s;ctx.beginPath();ctx.moveTo(X(o.ax),Y(o.ay+.9));ctx.lineTo(x,y-.4*s);ctx.stroke();
+      ctx.fillStyle=o.hit?'#ff8a5c':'#d6452b';ctx.beginPath();ctx.roundRect(x-r,y-.42*s,r*2,.84*s,r*.6);ctx.fill();ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(x-r,y-.2*s,r*2,.05*s);ctx.fillRect(x-r,y+.15*s,r*2,.05*s)}
+    else{ctx.fillStyle='#fff';ctx.strokeStyle='#1d2228';ctx.lineWidth=.025*s;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#1d2228';
+      for(let k=0;k<3;k++){const a=o.ang+k*2.094;ctx.beginPath();ctx.arc(x+Math.cos(a)*r*.55,y-Math.sin(a)*r*.55,r*.24,0,7);ctx.fill()}}}
+}
+function drawScene(sim,edit,time){
+  const W=cv.width,H=cv.height;
+  if(!edit&&follow){cam.s=W/12;const vw=12,vh=H/cam.s;cam.ox=Math.min(Math.max(sim.x[2]-4.5,0),GW*TILE-vw);cam.oy=Math.min(Math.max(sim.y[2]-1.9,0),Math.max(0,GH*TILE-vh))}
+  else{cam.s=W/(GW*TILE);cam.ox=0;cam.oy=0}
+  const gr=ctx.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#6ec1f0');gr.addColorStop(1,'#d8f1ff');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.7)';for(let k=0;k<5;k++){const cx=X((k*7.3+2)%30),cy=Y(9.5+(k%3)*.7);ctx.beginPath();ctx.ellipse(cx,cy,1.1*cam.s,.35*cam.s,0,0,7);ctx.ellipse(cx+.6*cam.s,cy-.15*cam.s,.7*cam.s,.3*cam.s,0,0,7);ctx.fill()}
+  drawTiles(edit);
+  if(!edit){ctx.fillStyle='rgba(21,25,30,.55)';ctx.font=`700 ${Math.max(11,.28*cam.s)}px "M PLUS Rounded 1c"`;ctx.textAlign='center';
+    for(let m=5;m<30;m+=5){const x=sim.sx+m;if(x>GW*TILE)break;ctx.fillRect(X(x)-1,Y(sim.sy)-.25*cam.s,2,.25*cam.s);ctx.fillText(m+'m',X(x),Y(sim.sy)-.32*cam.s)}}
+  drawObjs(edit?null:sim,edit);
+  if(!edit&&cfg.rewards.upright){const hy=Y(sim.sy+.03+(cfg.headH||1.6));ctx.save();ctx.setLineDash([8,6]);ctx.strokeStyle='rgba(255,82,51,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,hy);ctx.lineTo(cv.width,hy);ctx.stroke();
+    ctx.fillStyle='rgba(212,58,28,.95)';ctx.font=`700 ${Math.max(11,.24*cam.s)}px "M PLUS Rounded 1c"`;ctx.textAlign='right';ctx.fillText('頭の目標の高さ',cv.width-12,hy-6);ctx.restore()}
+  drawBody(sim);drawWater(time);
+  if(edit&&hover){const tx=Math.floor(hover.x/TILE),ty=Math.floor(hover.y/TILE);ctx.strokeStyle='#15191e';ctx.lineWidth=2;ctx.strokeRect(X(tx*TILE),Y((ty+1)*TILE),TILE*cam.s,TILE*cam.s)}
+}
+
+// ---------- chart ----------
+const ch=$('chart'),cx2=ch.getContext('2d');
+function resizeChart(){const r=ch.getBoundingClientRect(),d=devicePixelRatio||1;ch.width=Math.round(r.width*d);ch.height=Math.round(r.height*d);drawChart()}
+function drawChart(){
+  const W=ch.width,H=ch.height,d=devicePixelRatio||1,h=trainer?trainer.history:[];cx2.clearRect(0,0,W,H);
+  const ink=getComputedStyle(document.body).color;cx2.font=`${12*d}px "M PLUS Rounded 1c"`;cx2.fillStyle=ink;cx2.globalAlpha=.6;
+  if(h.length<2){cx2.textAlign='center';cx2.fillText('学習を始めると、ここにスコアの伸びが表示されます',W/2,H/2);cx2.globalAlpha=1;return}
+  let lo=Infinity,hi=-Infinity;for(const [a,b] of h){lo=Math.min(lo,a);hi=Math.max(hi,b)}if(hi-lo<1)hi=lo+1;
+  const L=44*d,R=10*d,Tp=10*d,B=22*d,px=i=>L+(W-L-R)*i/(h.length-1),py=v=>Tp+(H-Tp-B)*(1-(v-lo)/(hi-lo));
+  cx2.textAlign='right';cx2.fillText(hi.toFixed(0),L-6*d,Tp+8*d);cx2.fillText(lo.toFixed(0),L-6*d,H-B);cx2.textAlign='left';cx2.fillText('世代 1',L,H-5*d);cx2.textAlign='right';cx2.fillText('世代 '+h.length,W-R,H-5*d);
+  cx2.globalAlpha=1;cx2.strokeStyle='rgba(128,128,128,.25)';cx2.lineWidth=d;cx2.beginPath();cx2.moveTo(L,py(lo));cx2.lineTo(W-R,py(lo));cx2.moveTo(L,py(hi));cx2.lineTo(W-R,py(hi));cx2.stroke();
+  const line=(k,c,w)=>{cx2.strokeStyle=c;cx2.lineWidth=w*d;cx2.lineJoin='round';cx2.beginPath();const st=Math.max(1,Math.floor(h.length/(W/d)));for(let i=0;i<h.length;i+=st)i?cx2.lineTo(px(i),py(h[i][k])):cx2.moveTo(px(i),py(h[i][k]));cx2.stroke()};
+  line(1,'#9aa4ae',1.5);line(0,'#ff5233',2.5);
+}
+
+// ---------- main loop ----------
+let epMark=0,tMark=performance.now(),lastGen=-1,frame=0;
+function loop(now){
+  frame++;
+  if(running){
+    if(mode==='watch'){for(let k=0;k<spd&&trainer.episodes<target;k++)trainer.tick()}
+    else{const t0=performance.now();while(performance.now()-t0<24){for(let k=0;k<300&&trainer.episodes<target;k++)trainer.tick();if(trainer.episodes>=target)break}}
+    if(trainer.episodes>=target){running=false;target=Infinity;updGo();toast(`学習が終わりました（${trainer.episodes.toLocaleString()}回）`);resetDemo()}
+  }
+  const watching=running&&mode==='watch',edit=tab==='build'&&!running;
+  let sim;
+  if(edit){sim=preview}
+  else if(watching)sim=trainer.sim;
+  else{for(let k=0;k<(mode==='fast'||!running?spd:1);k++)if(demo.step()){resetDemo();break}sim=demo}
+  drawScene(sim,edit,now/1000);
+  // hud
+  const lab=edit?'編集モード':watching?`学習中の挑戦 ・ 世代${trainer.gen+1} 個体${trainer.idx+1}/${trainer.pop}`:(who==='best'?'過去最高の個体を再生':'最新のAIを再生');
+  $('hud').innerHTML=`<div>${lab}</div>`+(edit?'':`<div>${(sim.t/60).toFixed(1)}秒</div><div class="sc">スコア ${sim.total.toFixed(1)}</div>${sim.fallen?'<div>転倒</div>':''}`);
+  $('camb').hidden=edit;
+  if(now-tMark>1000){lastRate=(trainer.episodes-epMark)*1000/(now-tMark);epMark=trainer.episodes;tMark=now}
+  if(frame%6===0){
+    $('sEp').textContent=trainer.episodes.toLocaleString();$('sGen').textContent=trainer.gen.toLocaleString();
+    const h=trainer.history,last=h.slice(-5);$('sAvg').textContent=last.length?(last.reduce((a,b)=>a+b[0],0)/last.length).toFixed(1):'–';
+    $('sBest').textContent=trainer.best>-Infinity?trainer.best.toFixed(1):'–';$('sSpd').textContent=running?lastRate.toFixed(0)+'回/秒':'停止中';
+    $('prog').style.width=(target!==Infinity&&running?Math.min(100,100*(1-(target-trainer.episodes)/Math.max(1,target-epStart))):0)+'%';
+    if(trainer.gen!==lastGen){lastGen=trainer.gen;drawChart()}
+  }
+  requestAnimationFrame(loop);
+}
+let epStart=0;document.querySelectorAll('.btn.add').forEach(b=>b.addEventListener('click',()=>{epStart=trainer.episodes}));
+setTask('run',true);resize();resizeChart();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
