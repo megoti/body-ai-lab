@@ -66,12 +66,16 @@ h2{font-size:16px;margin:4px 0 8px}
 .rw input[type=checkbox]{width:20px;height:20px;accent-color:var(--r)}
 .rw .w{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--sub);font-size:13px}
 .rw small{display:block;color:var(--sub);font-size:12px;margin:2px 0 0 28px}
-.rw input[type=range]{width:calc(100% - 28px);margin:4px 0 0 28px;accent-color:var(--r)}
+.rw input[type=range]{accent-color:var(--r)}
 .rw.off small{opacity:.5}.rw.off input[type=range],.rw.off .pr{display:none}
-.pr{display:flex;align-items:center;gap:8px;margin:6px 0 0 28px;font-size:13px;font-weight:700}.pr input[type=range]{flex:1;width:auto;margin:0}.pr b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:6px 0 0 28px;font-size:13px;font-weight:700}.pr span{flex:0 0 auto}.pr input[type=range]{flex:1 1 120px;width:auto;margin:0}.pr b{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:4.5em;text-align:right}
+.pr input[type=number]{width:5.5em;min-height:36px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:0 6px;font-size:16px}.pr select{flex:1 1 140px;min-height:36px;font-size:14px}
+.rw details{margin:6px 0 0 28px;font-size:13px}.rw details .pr{margin-left:0}.rw summary{min-height:28px;color:var(--rk);font-weight:700}
+.rw.off .ctl{display:none}.pr.tm span{flex-basis:100%}.pr i{font-style:normal;color:var(--sub);white-space:nowrap}.pr input[type=number]{width:5.5em}.pr.g{margin:0}.pr input.over,.pr.g input.over{opacity:.35}.pr.tm input[type=number]{width:4.8em}.rw .w.neg{color:var(--rk)}
 .set{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;font-size:14px;margin-top:10px}
-.set select,.set input[type=range]{width:100%}
+.set select,.set input[type=range]{width:100%}.set input[type=range]{accent-color:var(--r)}
 select{min-height:40px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:16px}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.seg3 button{border:1.5px solid var(--line);background:var(--bg);border-radius:9px;padding:6px 4px;min-height:44px;cursor:pointer;font-size:13px;font-weight:700;line-height:1.3}.seg3 button.on{border-color:var(--ink)}.seg3 small{display:block;font-weight:500;color:var(--sub);font-size:12px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .seg button{border:1.5px solid var(--line);background:var(--bg);border-radius:9px;padding:8px 6px;min-height:44px;cursor:pointer;font-size:13px;font-weight:700;line-height:1.3}
 .seg button.on{border-color:var(--r);color:var(--rk)}
@@ -104,20 +108,24 @@ textarea{width:100%;height:90px;font:12px monospace;border:1.5px solid var(--lin
     <div class="tabs" id="tabs"><button data-t="build" class="on">① 環境</button><button data-t="reward">② 報酬</button><button data-t="learn">③ 学習</button></div>
     <div class="pane on" id="p-build">
       <h2>実験場をつくる</h2>
-      <p class="hint">ブロックを選んで画面をクリック／ドラッグ。右クリックでも消せます。</p>
+      <p class="hint">ブロックを選んで画面をクリック／ドラッグ。右クリックで消せます（範囲・塗りつぶしでも使えます）。</p>
       <div class="tools" id="tools"></div>
+      <h2 style="margin-top:12px">置き方</h2>
+      <div class="seg3" id="brush"><button data-b="pen" class="on">ペン<small>なぞった所</small></button><button data-b="rect">範囲<small>四角くドラッグ</small></button><button data-b="fill">塗りつぶし<small>つながった所</small></button></div>
       <div class="row"><button class="btn" id="undo">元に戻す</button><button class="btn" id="clearW">更地にする</button></div>
       <p class="hint">人形は右向き。ボールとサンドバッグは人形の「的」になり、ゴールはボールを入れる場所です。</p>
     </div>
     <div class="pane" id="p-reward">
       <h2>ごほうびの条件（複数OK）</h2>
-      <p class="hint">チェックした条件の点数×重みの合計が、1回の試行のスコアになります。</p>
+      <p class="hint">チェックした条件の点数×重みの合計が、1回の試行のスコアになります。重みをマイナスにすると「やってほしくないこと」になります。</p>
       <div id="rlist"></div>
       <div class="set">
-        <span>1回の長さ</span><select id="dur"><option value="3">3秒</option><option value="4">4秒</option><option value="5">5秒</option><option value="6">6秒</option><option value="8">8秒</option><option value="10">10秒</option><option value="20">20秒</option></select>
+        <span>1回の長さ</span><div class="pr g"><input type="range" id="dur" min="1" max="60" step="1" data-n="durN"><input type="number" id="durN" min="0.5" step="1" data-r="dur" aria-label="1回の長さ（秒）"><i>秒</i></div>
         <span>転んだら終了</span><label><input type="checkbox" id="fallEnd"> 頭や胸が着いたら打ち切り</label>
-        <span>筋力</span><input type="range" id="str" min="0.5" max="2" step="0.1">
+        <span>筋力</span><div class="pr g"><input type="range" id="str" min="0" max="5" step="0.1" data-n="strN"><input type="number" id="strN" min="0" step="0.1" data-r="str" aria-label="筋力"><i>倍</i></div>
+        <span>重力</span><div class="pr g"><input type="range" id="grav" min="0" max="3" step="0.05" data-n="gravN"><input type="number" id="gravN" step="0.1" data-r="grav" aria-label="重力"><i>倍</i></div>
       </div>
+      <p class="hint">スライダーの端を超える値は、右の数字欄に直接入力できます（例：筋力20倍、重力0倍、速さの上限100m/s）。極端すぎて物理が壊れた試行は −50点で打ち切られます。</p>
     </div>
     <div class="pane" id="p-learn">
       <h2>学習させる</h2>
@@ -175,31 +183,39 @@ const wrap = a => a - 6.283185307179586 * Math.round(a / 6.283185307179586);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 // ---------- rewards ----------
+const TGT = { key: 'on', label: '対象', type: 'sel', def: 'all', opts: [['all', 'ボールとサンドバッグ'], ['ball', 'ボールだけ'], ['bag', 'サンドバッグだけ']] };
+const MINSP = { key: 'min', label: '最低の速さ', min: 0, max: 8, step: 0.5, def: 0, unit: 'm/s' };
 const REWARDS = [
-  { k: 'forward', name: '前へ進む', desc: '右へ1m進むごとに10点' },
-  { k: 'upright', name: '立った姿勢', desc: '頭が目標の高さに近いほど毎秒最大1点', param: { key: 'headH', label: '頭の高さ', min: 0.3, max: 1.7, step: 0.05, def: 1.6 } },
-  { k: 'fallPen', name: '転ばない', desc: '頭や胸が地面に着いたら −10点' },
-  { k: 'jump', name: '高くジャンプ', desc: '腰の最高点 10cm上がるごとに1点' },
-  { k: 'punch', name: 'パンチ', desc: '腕で物を叩いた速さ 1m/s = 1点' },
-  { k: 'kick', name: 'キック', desc: '脚で物を蹴った速さ 1m/s = 1点' },
-  { k: 'approach', name: '的に近づく', desc: 'ボールやサンドバッグに1m近づくと5点' },
-  { k: 'ballFwd', name: 'ボールを前へ', desc: 'ボールが右へ1m動くと10点' },
-  { k: 'goal', name: 'ゴールに入れる', desc: 'ゴールで50点、ボールがゴールに1m近づくと5点' },
+  { k: 'forward', name: '前へ進む', desc: '右へ1m進むごとに10点', ps: [{ key: 'cap', label: '速さの上限', min: 0.5, max: 10, step: 0.5, def: 10, unit: 'm/s' }] },
+  { k: 'upright', name: '立った姿勢', desc: '頭が目標の高さに近いほど毎秒最大1点', ps: [{ key: 'h', label: '頭の高さ', min: 0.3, max: 1.7, step: 0.05, def: 1.6, unit: 'm' }, { key: 'tol', label: '許容のずれ', min: 0.1, max: 1, step: 0.05, def: 0.6, unit: 'm' }] },
+  { k: 'fallPen', name: '転ばない', desc: '頭や胸が地面に着いたら −10点', ps: [{ key: 'part', label: '転倒とみなす部位', type: 'sel', def: 'chest', opts: [['head', '頭だけ'], ['chest', '頭と胸'], ['hip', '頭・胸・腰'], ['knee', 'ひざから上すべて']] }] },
+  { k: 'jump', name: '高くジャンプ', desc: '最高点が10cm上がるごとに1点', ps: [{ key: 'part', label: '測る部位', type: 'sel', def: 'hip', opts: [['hip', '腰'], ['head', '頭'], ['foot', '足（低い方）']] }] },
+  { k: 'punch', name: 'パンチ', desc: '腕で物を叩いた速さ 1m/s = 1点', ps: [MINSP, TGT] },
+  { k: 'kick', name: 'キック', desc: '脚で物を蹴った速さ 1m/s = 1点', ps: [MINSP, TGT] },
+  { k: 'approach', name: '的に近づく', desc: 'ボールやサンドバッグに1m近づくと5点', ps: [{ key: 'stop', label: 'これ以上は近づかなくてよい距離', min: 0, max: 3, step: 0.1, def: 0, unit: 'm' }] },
+  { k: 'ballFwd', name: 'ボールを前へ', desc: 'ボールが右へ1m動くと10点', ps: [{ key: 'dir', label: '向き', type: 'sel', def: 'right', opts: [['right', '右へ'], ['left', '左へ'], ['far', 'どちらでも遠くへ'], ['up', '高く上へ']] }] },
+  { k: 'goal', name: 'ゴールに入れる', desc: 'ゴールで得点、ボールがゴールに1m近づくと5点', ps: [{ key: 'bonus', label: 'ゴールの得点', min: 0, max: 200, step: 10, def: 50, unit: '点' }, { key: 'end', label: 'ゴールしたら終了', type: 'sel', def: '1', opts: [['1', 'する'], ['0', 'しない（何度でも狙う）']] }] },
   { k: 'breath', name: '顔を水から出す', desc: '頭が水の外にある間、毎秒1点' },
   { k: 'energy', name: '省エネ', desc: '大きく力を使うと少し減点' },
-  { k: 'backward', name: 'ムーンウォーク', desc: '左（後ろ）へ1m進むごとに10点', fun: 1 },
-  { k: 'handstand', name: '逆立ち', desc: '足が頭より高いほど毎秒最大1点', fun: 1 },
-  { k: 'spin', name: 'くるくる回転', desc: '体が1回転するごとに5点（バク転・前転）', fun: 1 },
+  { k: 'backward', name: 'ムーンウォーク', desc: '左（後ろ）へ1m進むごとに10点', fun: 1, ps: [{ key: 'cap', label: '速さの上限', min: 0.5, max: 10, step: 0.5, def: 10, unit: 'm/s' }] },
+  { k: 'handstand', name: '逆立ち', desc: '足が頭より高いほど毎秒最大1点', fun: 1, ps: [{ key: 'hands', label: '条件', type: 'sel', def: '0', opts: [['0', '足が上なら何でも'], ['1', '手が地面に着いていること']] }] },
+  { k: 'spin', name: 'くるくる回転', desc: '体が1回転するごとに5点', fun: 1, ps: [{ key: 'dir', label: '回る向き', type: 'sel', def: 'any', opts: [['any', 'どちらでも'], ['back', '後ろ回り（バク転）'], ['front', '前回り（前転）']] }] },
   { k: 'air', name: '空中にいる', desc: 'どこにも触れていない間、毎秒2点', fun: 1 },
-  { k: 'oneLeg', name: '片足立ち', desc: '片足だけで立っている間、毎秒1点', fun: 1 },
-  { k: 'banzai', name: 'バンザイ', desc: '両手が頭より上にある間、毎秒1点', fun: 1 },
-  { k: 'dance', name: 'ダンス', desc: '関節を激しく動かすほど毎秒最大1点', fun: 1 },
-  { k: 'header', name: 'ヘディング', desc: '頭でボールを打った速さ 1m/s = 1点', fun: 1 },
-  { k: 'juggle', name: 'リフティング', desc: 'ボールが高く浮いている間、毎秒最大2点', fun: 1 },
+  { k: 'oneLeg', name: '片足立ち', desc: '片足だけで立っている間、毎秒1点', fun: 1, ps: [{ key: 'side', label: '立つ足', type: 'sel', def: 'any', opts: [['any', 'どちらでも'], ['L', '奥の足'], ['R', '手前の足']] }] },
+  { k: 'banzai', name: 'バンザイ', desc: '両手が頭より上にある間、毎秒1点', fun: 1, ps: [{ key: 'n', label: '手', type: 'sel', def: '2', opts: [['2', '両手'], ['1', '片手でもよい']] }] },
+  { k: 'dance', name: 'ダンス', desc: '関節を激しく動かすほど毎秒最大1点', fun: 1, ps: [{ key: 'part', label: '動かす部位', type: 'sel', def: 'all', opts: [['all', '全身'], ['arm', '腕だけ'], ['leg', '脚だけ']] }] },
+  { k: 'header', name: 'ヘディング', desc: '頭でボールを打った速さ 1m/s = 1点', fun: 1, ps: [MINSP] },
+  { k: 'juggle', name: 'リフティング', desc: 'ボールが高く浮いている間、毎秒最大2点', fun: 1, ps: [{ key: 'h', label: '点がつき始める高さ', min: 0.2, max: 2.5, step: 0.1, def: 0.3, unit: 'm' }] },
   { k: 'swing', name: 'サンドバッグを揺らす', desc: '元の位置から大きく動かすほど毎秒最大2点', fun: 1 },
   { k: 'dive', name: '潜水', desc: '頭が水の中にある間、毎秒1点', fun: 1 },
   { k: 'sit', name: '座る', desc: '頭は高く、腰は低くした姿勢で毎秒1点', fun: 1 }
 ];
+function resolveParams(cfg) {
+  const out = {}, rp = cfg.rp || {};
+  for (const r of REWARDS) { const o = out[r.k] = {}; for (const p of r.ps || []) { const v = rp[r.k] && rp[r.k][p.key]; o[p.key] = v === undefined || v === '' ? p.def : v; } }
+  if (cfg.headH && !(rp.upright && rp.upright.h !== undefined)) out.upright.h = cfg.headH;
+  return out;
+}
 
 // ---------- world ----------
 function emptyWorld() { return { grid: new Uint8Array(GW * GH), objects: [] }; }
@@ -286,11 +302,12 @@ class Sim {
     this.goal = w.objects.find(o => o.type === 'goal') || null;
     this.target = this.objs.find(o => !o.bag) || this.objs[0] || null;
     for (let j = 0; j < NJ; j++) this.jprev[j] = this.ang[j] = this.jointAngle(j);
-    this.act.fill(0); this.t = 0; this.total = 0; this.done = false; this.fallen = false; this.scored = false;
-    this.lastX = this.x[2]; this.maxY = this.y[2]; this.startPelvis = this.y[2];
-    this.lastBall = this.target && !this.target.bag ? this.target.x : 0;
+    this.act.fill(0); this.broken = false; this.t = 0; this.total = 0; this.done = false; this.fallen = false; this.scored = false;
+    this.lastX = this.x[2]; this.maxY = -1e9; this.startPelvis = this.y[2];
+    this.lastBall = this.target && !this.target.bag ? this.target.x : 0; this.ballMaxY = -1e9; this.inGoal = false;
     this.lastAppr = this.target ? Math.hypot(this.target.x - this.x[2], this.target.y - this.y[2]) : 0;
     this.lastGoal = this.goalDist();
+    this.pp = resolveParams(this.cfg); this.win = this.cfg.win || {};
     this.armHit = 0; this.legHit = 0; this.headHit = 0; this.parts = {}; this.rot = 0; this.maxRot = 0;
     this.torsoA = Math.atan2(this.y[1] - this.y[2], this.x[1] - this.x[2]);
   }
@@ -384,7 +401,11 @@ class Sim {
       if (first) {
         const vsx = (x[a] - this.qx[a]) * (1 - t) + (x[b] - this.qx[b]) * t, vsy = (y[a] - this.qy[a]) * (1 - t) + (y[b] - this.qy[b]) * t;
         const vn = ((o.x - o.qx) - vsx) * nx + ((o.y - o.qy) - vsy) * ny;
-        if (vn < 0) { const sp = -vn / DT; const tg = SEG[s][3]; if (tg === 1) this.armHit += sp; else if (tg === 2) this.legHit += sp; else if (tg === 3 && !o.bag) this.headHit += sp; o.hit = 6; }
+        if (vn < 0) { const sp = -vn / DT, tg = SEG[s][3], pp = this.pp, ok = q => q.on === 'all' || (q.on === 'bag') === o.bag;
+          if (tg === 1) { if (sp >= pp.punch.min && ok(pp.punch)) this.armHit += sp; }
+          else if (tg === 2) { if (sp >= pp.kick.min && ok(pp.kick)) this.legHit += sp; }
+          else if (tg === 3 && !o.bag && sp >= pp.header.min) this.headHit += sp;
+          o.hit = 6; }
       }
       const wo = 1 / o.m, wa = (1 - t) * (1 - t) / m[a], wb = t * t / m[b], lam = pen / (wo + wa + wb);
       o.x += nx * lam * wo; o.y += ny * lam * wo;
@@ -395,7 +416,7 @@ class Sim {
   step() {
     if (this.done) return true;
     const x = this.x, y = this.y, qx = this.qx, qy = this.qy, grid = this.grid, cfg = this.cfg;
-    const str = cfg.strength || 1, kp = 0.22 * str, kd = 0.45, maxC = 0.045 * str;
+    const str = cfg.strength > 0 ? cfg.strength : 0, kp = Math.min(0.22 * str, 0.8), kd = 0.45, maxC = 0.045 * str, G = 9.8 * (cfg.gravity ?? 1);
     for (let j = 0; j < NJ; j++) this.ang[j] = this.jointAngle(j);
     if ((this.t & 1) === 0 && this.params) { this.observe(); forward(this.params, this.obs, this.act); }
     // muscles
@@ -461,46 +482,73 @@ class Sim {
       o.x -= tx * vt * 0.03; o.y -= ty * vt * 0.03;
     }
     this.t++;
+    if (!Number.isFinite(x[2]) || !Number.isFinite(y[2]) || Math.abs(x[2] - qx[2]) > 5) { // 物理が壊れたら打ち切り
+      for (let i = 0; i < NP; i++) { if (!Number.isFinite(x[i])) x[i] = qx[i] = this.sx; if (!Number.isFinite(y[i])) y[i] = qy[i] = this.sy; }
+      this.total = Number.isFinite(this.total) ? this.total - 50 : -50; this.broken = true; this.done = true; return true;
+    }
     this.reward();
+    if (!Number.isFinite(this.total)) this.total = -50;
     return this.done;
   }
-  add(k, v) { const w = this.cfg.rewards[k]; if (!w) return; this.total += w * v; this.parts[k] = (this.parts[k] || 0) + w * v; }
+  add(k, v) {
+    const w = this.cfg.rewards[k]; if (!w) return;
+    const wn = this.win[k]; if (wn) { const t = this.t * DT; if ((wn[0] !== '' && wn[0] != null && t < wn[0]) || (wn[1] !== '' && wn[1] != null && t > wn[1])) return; }
+    this.total += w * v; this.parts[k] = (this.parts[k] || 0) + w * v;
+  }
   reward() {
-    const x = this.x, y = this.y, R = this.cfg.rewards;
-    if (R.forward) this.add('forward', 10 * (x[2] - this.lastX));
-    if (R.backward) this.add('backward', -10 * (x[2] - this.lastX));
+    const x = this.x, y = this.y, R = this.cfg.rewards, P = this.pp, cn = this.cn, dx = x[2] - this.lastX;
+    if (R.forward) { const c = P.forward.cap * DT; this.add('forward', 10 * Math.min(dx, c)); }
+    if (R.backward) { const c = P.backward.cap * DT; this.add('backward', 10 * Math.min(-dx, c)); }
     this.lastX = x[2];
-    if (R.upright) { const fy = Math.min(y[4], y[5], y[7], y[8]); const hh = this.cfg.headH || 1.6; this.add('upright', DT * clamp(1 - Math.abs(y[0] - fy - hh) / 0.6, 0, 1)); }
-    if (y[2] > this.maxY) { if (R.jump) this.add('jump', 10 * (y[2] - this.maxY)); this.maxY = y[2]; }
+    const fy = Math.min(y[4], y[5], y[7], y[8]);
+    if (R.upright) this.add('upright', DT * clamp(1 - Math.abs(y[0] - fy - P.upright.h) / P.upright.tol, 0, 1));
+    const jy = P.jump.part === 'head' ? y[0] : P.jump.part === 'foot' ? fy : y[2];
+    if (jy > this.maxY) { if (R.jump && this.maxY > -1e8) this.add('jump', 10 * (jy - this.maxY)); this.maxY = jy; }
     if (this.armHit) this.add('punch', this.armHit);
     if (this.legHit) this.add('kick', this.legHit);
     const tg = this.target;
     if (tg) {
-      const d = Math.hypot(tg.x - x[2], tg.y - y[2]); this.add('approach', 5 * (this.lastAppr - d)); this.lastAppr = d;
-      if (!tg.bag) { this.add('ballFwd', 10 * (tg.x - this.lastBall)); this.lastBall = tg.x; }
+      const st = P.approach.stop, d = Math.hypot(tg.x - x[2], tg.y - y[2]);
+      this.add('approach', 5 * (Math.max(this.lastAppr, st) - Math.max(d, st))); this.lastAppr = d;
+      if (!tg.bag) {
+        const dir = P.ballFwd.dir, bx = tg.x - this.lastBall;
+        const v = dir === 'right' ? bx : dir === 'left' ? -bx : dir === 'far' ? Math.abs(tg.x - tg.ax) - Math.abs(this.lastBall - tg.ax) : Math.max(0, tg.y - Math.max(this.ballMaxY, tg.ay));
+        if (dir === 'up') this.ballMaxY = Math.max(this.ballMaxY, tg.y);
+        this.add('ballFwd', 10 * v); this.lastBall = tg.x;
+      }
     }
     if (this.goal && tg && !tg.bag) {
       const gd = this.goalDist(); this.add('goal', 5 * (this.lastGoal - gd)); this.lastGoal = gd;
-      const g = this.goal;
-      if (!this.scored && tg.x > g.x && tg.x < g.x + 1.2 && tg.y > g.y && tg.y < g.y + 1.6) { this.scored = true; this.add('goal', 50); this.done = true; }
+      const g = this.goal, inG = tg.x > g.x && tg.x < g.x + 1.2 && tg.y > g.y && tg.y < g.y + 1.6;
+      if (inG && !this.inGoal) { this.scored = true; this.add('goal', P.goal.bonus); if (P.goal.end === '1') this.done = true; }
+      this.inGoal = inG;
     }
     if (R.breath && tileAt(this.grid, x[0], y[0] + 0.05) !== T.WATER) this.add('breath', DT);
-    const fy = Math.min(y[4], y[5], y[7], y[8]), cn = this.cn;
-    if (R.handstand) this.add('handstand', DT * clamp((fy - y[0]) / 0.9, 0, 1));
+    if (R.handstand && (P.handstand.hands !== '1' || cn[10] || cn[12])) this.add('handstand', DT * clamp((fy - y[0]) / 0.9, 0, 1));
     const ta = Math.atan2(y[1] - y[2], x[1] - x[2]); this.rot += wrap(ta - this.torsoA); this.torsoA = ta;
-    if (Math.abs(this.rot) > this.maxRot) { this.add('spin', 5 * (Math.abs(this.rot) - this.maxRot) / 6.283185307179586); this.maxRot = Math.abs(this.rot); }
+    const rv = P.spin.dir === 'back' ? this.rot : P.spin.dir === 'front' ? -this.rot : Math.abs(this.rot);
+    if (rv > this.maxRot) { this.add('spin', 5 * (rv - this.maxRot) / 6.283185307179586); this.maxRot = rv; }
     if (R.air) { let c = 0; for (let i = 0; i < NP; i++) c |= cn[i]; if (!c && tileAt(this.grid, x[2], y[2]) !== T.WATER) this.add('air', 2 * DT); }
-    if (R.oneLeg) { const l = cn[4] || cn[5], r = cn[7] || cn[8], up = y[0] - fy > 1.4; let other = 0; for (let i = 0; i < 4; i++) other |= cn[i]; for (let i = 9; i < NP; i++) other |= cn[i];
-      if ((l ? 1 : 0) + (r ? 1 : 0) === 1 && up && !other) this.add('oneLeg', DT); }
-    if (R.banzai && y[10] > y[0] && y[12] > y[0]) this.add('banzai', DT);
-    if (R.dance) { let s = 0; for (let j = 1; j < NJ; j++) s += Math.abs(wrap(this.ang[j] - this.jprev[j])); this.add('dance', DT * Math.min(1, s / DT / 40)); }
+    if (R.oneLeg) {
+      const l = cn[4] || cn[5], r = cn[7] || cn[8], up = y[0] - fy > 1.4, sd = P.oneLeg.side; let other = 0;
+      for (let i = 0; i < 4; i++) other |= cn[i]; for (let i = 9; i < NP; i++) other |= cn[i];
+      const one = (l ? 1 : 0) + (r ? 1 : 0) === 1 && (sd === 'any' || (sd === 'L' ? l : r));
+      if (one && up && !other) this.add('oneLeg', DT);
+    }
+    if (R.banzai) { const n = (y[10] > y[0] ? 1 : 0) + (y[12] > y[0] ? 1 : 0); if (n >= +P.banzai.n) this.add('banzai', DT); }
+    if (R.dance) {
+      const pt = P.dance.part; let s = 0, nj = 0;
+      for (let j = 1; j < NJ; j++) { const arm = j >= 7; if (pt === 'all' || (pt === 'arm') === arm) { s += Math.abs(wrap(this.ang[j] - this.jprev[j])); nj++; } }
+      this.add('dance', DT * Math.min(1, s / DT / (4 * nj)));
+    }
     if (this.headHit) this.add('header', this.headHit);
-    if (tg && !tg.bag && R.juggle) this.add('juggle', 2 * DT * clamp((tg.y - this.sy - 0.3) / 1.2, 0, 1));
+    if (tg && !tg.bag && R.juggle) this.add('juggle', 2 * DT * clamp((tg.y - this.sy - P.juggle.h) / 1.2, 0, 1));
     if (R.swing) { let d = 0; for (const o of this.objs) if (o.bag) d = Math.max(d, Math.hypot(o.x - o.ax, o.y - o.ay)); this.add('swing', 2 * DT * clamp(d / 0.8, 0, 1)); }
     if (R.dive && tileAt(this.grid, x[0], y[0]) === T.WATER) this.add('dive', DT);
     if (R.sit && y[0] - fy > 0.9 && y[2] - fy < 0.55 && !cn[0] && !cn[1] && !cn[2]) this.add('sit', DT);
     if (R.energy) { let s = 0; for (let a = 0; a < NA; a++) s += this.act[a] * this.act[a]; this.add('energy', -DT * s / NA); }
-    if (!this.fallen && (this.cn[0] || this.cn[1])) {
+    const fp = P.fallPen.part, fell = cn[0] || (fp !== 'head' && cn[1]) || ((fp === 'hip' || fp === 'knee') && cn[2]) || (fp === 'knee' && (cn[3] || cn[6] || cn[9] || cn[11]));
+    if (!this.fallen && fell) {
       this.fallen = true; this.add('fallPen', -10);
       if (this.cfg.fallEnd) this.done = true;
     }
@@ -561,7 +609,7 @@ class Trainer {
   }
 }
 
-const API = { TILE, GW, GH, T, SOLID, DT, PD, SEG, JD, NP, REWARDS, PRESETS, NPARAM, Sim, Trainer, emptyWorld, tileAt, initParams };
+const API = { resolveParams, TILE, GW, GH, T, SOLID, DT, PD, SEG, JD, NP, REWARDS, PRESETS, NPARAM, Sim, Trainer, emptyWorld, tileAt, initParams };
 if (typeof module !== 'undefined') module.exports = API; else root.Lab = API;
 })(this);
 
@@ -578,7 +626,7 @@ const toastEl=$('toast');let tt;function toast(s){toastEl.textContent=s;toastEl.
 // ---------- setup ----------
 function setTask(k,quiet){
   const P=PRESETS[k];task=k;world=P.make();
-  cfg={rewards:{...P.rewards},fallEnd:P.fallEnd,duration:P.duration,strength:+(cfg&&cfg.strength||1),pop:+(cfg&&cfg.pop||32),headH:P.headH||1.6};
+  cfg={rewards:{...P.rewards},fallEnd:P.fallEnd,duration:P.duration,strength:cfg?cfg.strength??1:1,gravity:cfg?cfg.gravity??1:1,pop:+(cfg&&cfg.pop||32),rp:JSON.parse(JSON.stringify(P.rp||{})),win:{}};
   undo=[];newAI();syncUI();
   document.querySelectorAll('#tasks .chip').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   if(!quiet)toast(`「${P.name}」の実験場と報酬をセットしました`);
@@ -596,24 +644,41 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.data
   document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+tab))};
 
 // rewards UI
-const rrow=r=>`<div class="rw" data-k="${r.k}"><label><input type="checkbox">${r.name}<span class="w"></span></label><small>${r.desc}</small><input type="range" class="wt" min="0.1" max="3" step="0.1" value="1" aria-label="${r.name}の重み">${r.param?`<div class="pr"><span>${r.param.label}</span><input type="range" min="${r.param.min}" max="${r.param.max}" step="${r.param.step}" value="${r.param.def}" data-p="${r.param.key}" aria-label="${r.param.label}"><b></b></div>`:''}</div>`;
+const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pctl=p=>p.type==='sel'?`<div class="pr"><span>${p.label}</span><select data-p="${p.key}">${p.opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></div>`
+  :`<div class="pr"><span>${p.label}</span><input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.def}" data-p="${p.key}" aria-label="${p.label}"><input type="number" step="${p.step}" ${p.min>=0?'min="0"':''} data-p="${p.key}" aria-label="${p.label}（数値）"><i>${p.unit||''}</i></div>`;
+const rrow=r=>`<div class="rw" data-k="${r.k}"><label><input type="checkbox">${r.name}<span class="w"></span></label><small>${r.desc}</small>
+  <div class="ctl"><div class="pr"><span>重み</span><input type="range" class="wt" min="-3" max="3" step="0.1" value="1" aria-label="${r.name}の重み"><input type="number" class="wn" step="0.1" value="1" aria-label="${r.name}の重み（数値）"></div>
+  <details><summary>細かく設定</summary>${(r.ps||[]).map(pctl).join('')}
+  <div class="pr tm"><span>点がつく時間</span><input type="number" data-w="0" min="0" step="0.5" placeholder="0" aria-label="開始秒">〜<input type="number" data-w="1" min="0" step="0.5" placeholder="最後" aria-label="終了秒">秒</div></details></div></div>`;
 $('rlist').innerHTML='<h3>基本</h3>'+REWARDS.filter(r=>!r.fun).map(rrow).join('')+'<h3>おもしろ</h3>'+REWARDS.filter(r=>r.fun).map(rrow).join('');
-$('rlist').addEventListener('input',e=>{const row=e.target.closest('.rw');if(!row)return;const k=row.dataset.k;
-  if(e.target.dataset.p){cfg[e.target.dataset.p]=+e.target.value;syncUI();return}
-  const on=row.querySelector('[type=checkbox]').checked,w=+row.querySelector('.wt').value;
-  if(on)cfg.rewards[k]=w;else delete cfg.rewards[k];syncUI()});
-$('dur').onchange=e=>{cfg.duration=+e.target.value};
+$('rlist').addEventListener('input',e=>{const el=e.target,row=el.closest('.rw');if(!row)return;const k=row.dataset.k,def=REWARDS.find(r=>r.k===k);
+  if(el.dataset.p){const pd=def.ps.find(p=>p.key===el.dataset.p);if(el.value==='')return;cfg.rp=cfg.rp||{};(cfg.rp[k]=cfg.rp[k]||{})[pd.key]=pd.type==='sel'?el.value:(pd.min>=0?Math.max(0,+el.value):+el.value)}
+  else if(el.dataset.w){cfg.win=cfg.win||{};const a=cfg.win[k]||['',''];a[+el.dataset.w]=el.value===''?'':Math.max(0,+el.value);if(a[0]===''&&a[1]==='')delete cfg.win[k];else cfg.win[k]=a}
+  else{const cb=row.querySelector('[type=checkbox]');let w=el.classList.contains('wn')?+el.value:+row.querySelector('.wt').value;
+    if(el===cb&&cb.checked&&!w)w=1;if(el.classList.contains('wt'))row.querySelector('.wn').value=w;
+    if(cb.checked)cfg.rewards[k]=w;else delete cfg.rewards[k]}
+  syncUI()});
+const GS={dur:['duration',1,v=>Math.max(0.5,v)],str:['strength',1,v=>Math.max(0,v)],grav:['gravity',1,v=>v]};
+for(const [id,[key,,fix]] of Object.entries(GS))for(const el of [$(id),$(id+'N')])el.addEventListener('input',()=>{if(el.value==='')return;cfg[key]=fix(+el.value);syncUI()});
 $('fallEnd').onchange=e=>{cfg.fallEnd=e.target.checked};
-$('str').oninput=e=>{cfg.strength=+e.target.value};
+
 $('pop').onchange=e=>{cfg.pop=+e.target.value;trainer.refresh(world,cfg)};
 $('spd').onchange=e=>{spd=+e.target.value};
 $('who').onchange=e=>{who=e.target.value;resetDemo()};
 function syncUI(){
-  document.querySelectorAll('.rw').forEach(row=>{const k=row.dataset.k,w=cfg.rewards[k];
-    row.querySelector('[type=checkbox]').checked=!!w;row.classList.toggle('off',!w);
-    const r=row.querySelector('.wt');if(w)r.value=w;
-    const pr=row.querySelector('[data-p]');if(pr){const v=cfg[pr.dataset.p]??+pr.defaultValue;pr.value=v;row.querySelector('.pr b').textContent=(+v).toFixed(2)+'m'}row.querySelector('.w').textContent=w?'×'+(+w).toFixed(1):'';});
-  $('dur').value=cfg.duration;$('fallEnd').checked=cfg.fallEnd;$('str').value=cfg.strength;$('pop').value=cfg.pop;
+  const P=Lab.resolveParams(cfg),act=document.activeElement;
+  document.querySelectorAll('.rw').forEach(row=>{const k=row.dataset.k,w=cfg.rewards[k],on=k in cfg.rewards;
+    row.querySelector('[type=checkbox]').checked=on;row.classList.toggle('off',!on);
+    if(on){const wt=row.querySelector('.wt'),wn=row.querySelector('.wn');if(wt!==act)wt.value=w;if(wn!==act)wn.value=w}
+    const lab=row.querySelector('.w');lab.textContent=on?(w?'×'+(+w).toFixed(1):'×0（無効）'):'';lab.classList.toggle('neg',on&&w<0);
+    let changed=false;const def=REWARDS.find(r=>r.k===k);
+    row.querySelectorAll('[data-p]').forEach(el=>{const pd=def.ps.find(p=>p.key===el.dataset.p),v=P[k][pd.key];if(el!==act)el.value=v;if(String(v)!==String(pd.def))changed=true;
+      if(el.type==='range')el.classList.toggle('over',+v>pd.max||+v<pd.min)});
+    const wn=cfg.win&&cfg.win[k];row.querySelectorAll('[data-w]').forEach(el=>{const v=wn?wn[+el.dataset.w]:'';if(el!==act)el.value=v;if(v!=='')changed=true});
+    row.querySelector('summary').textContent=changed?'細かく設定（変更あり）':'細かく設定'});
+  for(const [id,[key,def]] of Object.entries(GS)){const v=cfg[key]??def;if($(id)!==act)$(id).value=v;$(id).classList.toggle('over',v>+$(id).max||v<+$(id).min);if($(id+'N')!==act)$(id+'N').value=v}
+  $('fallEnd').checked=cfg.fallEnd;$('pop').value=cfg.pop;
 }
 
 // learning controls
@@ -659,10 +724,29 @@ function apply(p,erase){
   worldChanged();
 }
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+let brush='pen',rectA=null,rectB=null,rectErase=false;
+$('brush').onclick=e=>{const b=e.target.closest('button');if(!b)return;brush=b.dataset.b;document.querySelectorAll('#brush button').forEach(x=>x.classList.toggle('on',x===b))};
+const tileOf=p=>({tx:Math.max(0,Math.min(GW-1,Math.floor(p.x/TILE))),ty:Math.max(0,Math.min(GH-1,Math.floor(p.y/TILE)))});
+const isTileTool=erase=>erase||tool==='erase'||TOOLS.find(t=>t.k===tool).t!==undefined;
+function fillArea(a,b,erase){
+  const t=TOOLS.find(t=>t.k===(erase?'erase':tool)),x0=Math.min(a.tx,b.tx),x1=Math.max(a.tx,b.tx),y0=Math.min(a.ty,b.ty),y1=Math.max(a.ty,b.ty);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)world.grid[y*GW+x]=t.k==='erase'?0:t.t;
+  if(t.k==='erase')world.objects=world.objects.filter(o=>{if(o.type==='start')return true;const ox=Math.floor((o.type==='goal'?o.x+.6:o.x)/TILE),oy=Math.floor((o.type==='goal'?o.y+.4:o.y)/TILE);return!(ox>=x0&&ox<=x1&&oy>=y0&&oy<=y1)});
+  worldChanged();
+}
+function flood(p,erase){
+  const t=TOOLS.find(t=>t.k===(erase?'erase':tool)),nt=t.k==='erase'?0:t.t,{tx,ty}=tileOf(p),g=world.grid,from=g[ty*GW+tx];if(from===nt)return;
+  const st=[ty*GW+tx];g[st[0]]=nt;let n=0;
+  while(st.length){const i=st.pop(),x=i%GW,y=(i-x)/GW;n++;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X2=x+dx,Y2=y+dy;if(X2<0||X2>=GW||Y2<0||Y2>=GH)continue;const j=Y2*GW+X2;if(g[j]===from){g[j]=nt;st.push(j)}}}
+  worldChanged();toast(`${n}マスを塗りました`);
+}
 cv.addEventListener('pointerdown',e=>{if(tab!=='build'){if(tab==='learn'||tab==='reward')toast('① 環境タブで編集できます');return}
-  snapshot();painting=1;cv.setPointerCapture(e.pointerId);apply(toWorld(e),e.button===2)});
-cv.addEventListener('pointermove',e=>{hover=toWorld(e);if(painting){painting++;apply(hover,e.buttons===2)}});
-cv.addEventListener('pointerup',()=>painting=0);cv.addEventListener('pointerleave',()=>hover=null);
+  const p=toWorld(e),erase=e.button===2;snapshot();
+  if(brush!=='pen'&&isTileTool(erase)){if(brush==='fill')return flood(p,erase);rectA=rectB=tileOf(p);rectErase=erase;cv.setPointerCapture(e.pointerId);return}
+  painting=1;cv.setPointerCapture(e.pointerId);apply(p,erase)});
+cv.addEventListener('pointermove',e=>{hover=toWorld(e);if(rectA)rectB=tileOf(hover);else if(painting){painting++;apply(hover,e.buttons===2)}});
+cv.addEventListener('pointerup',()=>{if(rectA){fillArea(rectA,rectB,rectErase);rectA=null}painting=0});
+cv.addEventListener('pointerleave',()=>hover=null);
 
 // ---------- drawing ----------
 function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}
@@ -729,10 +813,14 @@ function drawScene(sim,edit,time){
   if(!edit){ctx.fillStyle='rgba(21,25,30,.55)';ctx.font=`700 ${Math.max(11,.28*cam.s)}px "M PLUS Rounded 1c"`;ctx.textAlign='center';
     for(let m=5;m<30;m+=5){const x=sim.sx+m;if(x>GW*TILE)break;ctx.fillRect(X(x)-1,Y(sim.sy)-.25*cam.s,2,.25*cam.s);ctx.fillText(m+'m',X(x),Y(sim.sy)-.32*cam.s)}}
   drawObjs(edit?null:sim,edit);
-  if(!edit&&cfg.rewards.upright){const hy=Y(sim.sy+.03+(cfg.headH||1.6));ctx.save();ctx.setLineDash([8,6]);ctx.strokeStyle='rgba(255,82,51,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,hy);ctx.lineTo(cv.width,hy);ctx.stroke();
+  if(!edit&&cfg.rewards.upright){const hy=Y(sim.sy+.03+Lab.resolveParams(cfg).upright.h);ctx.save();ctx.setLineDash([8,6]);ctx.strokeStyle='rgba(255,82,51,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,hy);ctx.lineTo(cv.width,hy);ctx.stroke();
     ctx.fillStyle='rgba(212,58,28,.95)';ctx.font=`700 ${Math.max(11,.24*cam.s)}px "M PLUS Rounded 1c"`;ctx.textAlign='right';ctx.fillText('頭の目標の高さ',cv.width-12,hy-6);ctx.restore()}
   drawBody(sim);drawWater(time);
-  if(edit&&hover){const tx=Math.floor(hover.x/TILE),ty=Math.floor(hover.y/TILE);ctx.strokeStyle='#15191e';ctx.lineWidth=2;ctx.strokeRect(X(tx*TILE),Y((ty+1)*TILE),TILE*cam.s,TILE*cam.s)}
+  if(rectA){const x0=Math.min(rectA.tx,rectB.tx),x1=Math.max(rectA.tx,rectB.tx)+1,y0=Math.min(rectA.ty,rectB.ty),y1=Math.max(rectA.ty,rectB.ty)+1;
+    ctx.fillStyle=rectErase||tool==='erase'?'rgba(255,82,51,.25)':'rgba(255,255,255,.35)';ctx.fillRect(X(x0*TILE),Y(y1*TILE),(x1-x0)*TILE*cam.s,(y1-y0)*TILE*cam.s);
+    ctx.strokeStyle='#15191e';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(X(x0*TILE),Y(y1*TILE),(x1-x0)*TILE*cam.s,(y1-y0)*TILE*cam.s);ctx.setLineDash([]);
+    ctx.fillStyle='#15191e';ctx.font=`700 ${14*devicePixelRatio}px "M PLUS Rounded 1c"`;ctx.textAlign='left';ctx.fillText(`${x1-x0}×${y1-y0}マス`,X(x0*TILE),Y(y1*TILE)-6)}
+  else if(edit&&hover){const tx=Math.floor(hover.x/TILE),ty=Math.floor(hover.y/TILE);ctx.strokeStyle='#15191e';ctx.lineWidth=2;ctx.strokeRect(X(tx*TILE),Y((ty+1)*TILE),TILE*cam.s,TILE*cam.s)}
 }
 
 // ---------- chart ----------
@@ -767,7 +855,7 @@ function loop(now){
   drawScene(sim,edit,now/1000);
   // hud
   const lab=edit?'編集モード':watching?`学習中の挑戦 ・ 世代${trainer.gen+1} 個体${trainer.idx+1}/${trainer.pop}`:(who==='best'?'過去最高の個体を再生':'最新のAIを再生');
-  $('hud').innerHTML=`<div>${lab}</div>`+(edit?'':`<div>${(sim.t/60).toFixed(1)}秒</div><div class="sc">スコア ${sim.total.toFixed(1)}</div>${sim.fallen?'<div>転倒</div>':''}`);
+  $('hud').innerHTML=`<div>${lab}</div>`+(edit?'':`<div>${(sim.t/60).toFixed(1)}秒</div><div class="sc">スコア ${sim.total.toFixed(1)}</div>${sim.broken?'<div>物理が壊れた！</div>':sim.fallen?'<div>転倒</div>':''}`);
   $('camb').hidden=edit;
   if(now-tMark>1000){lastRate=(trainer.episodes-epMark)*1000/(now-tMark);epMark=trainer.episodes;tMark=now}
   if(frame%6===0){
