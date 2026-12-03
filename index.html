@@ -847,15 +847,15 @@ function loop(now){
     else{const t0=performance.now();while(performance.now()-t0<24){for(let k=0;k<300&&trainer.episodes<target;k++)trainer.tick();if(trainer.episodes>=target)break}}
     if(trainer.episodes>=target){running=false;target=Infinity;updGo();toast(`学習が終わりました（${trainer.episodes.toLocaleString()}回）`);resetDemo()}
   }
-  const watching=running&&mode==='watch',edit=tab==='build'&&!running;
+  const watching=running&&mode==='watch',edit=tab==='build'&&!running,still=tab==='reward';
   let sim;
-  if(edit){sim=preview}
+  if(edit||still){sim=preview}
   else if(watching)sim=trainer.sim;
   else{for(let k=0;k<(mode==='fast'||!running?spd:1);k++)if(demo.step()){resetDemo();break}sim=demo}
   drawScene(sim,edit,now/1000);
   // hud
-  const lab=edit?'編集モード':watching?`学習中の挑戦 ・ 世代${trainer.gen+1} 個体${trainer.idx+1}/${trainer.pop}`:(who==='best'?'過去最高の個体を再生':'最新のAIを再生');
-  $('hud').innerHTML=`<div>${lab}</div>`+(edit?'':`<div>${(sim.t/60).toFixed(1)}秒</div><div class="sc">スコア ${sim.total.toFixed(1)}</div>${sim.broken?'<div>物理が壊れた！</div>':sim.fallen?'<div>転倒</div>':''}`);
+  const lab=edit?'編集モード':still?'報酬の設定中（止めています）'+(running?' ・ 学習は裏で進行中':''):watching?`学習中の挑戦 ・ 世代${trainer.gen+1} 個体${trainer.idx+1}/${trainer.pop}`:(who==='best'?'過去最高の個体を再生':'最新のAIを再生');
+  $('hud').innerHTML=`<div>${lab}</div>`+(edit||still?'':`<div>${(sim.t/60).toFixed(1)}秒</div><div class="sc">スコア ${sim.total.toFixed(1)}</div>${sim.broken?'<div>物理が壊れた！</div>':sim.fallen?'<div>転倒</div>':''}`);
   $('camb').hidden=edit;
   if(now-tMark>1000){lastRate=(trainer.episodes-epMark)*1000/(now-tMark);epMark=trainer.episodes;tMark=now}
   if(frame%6===0){
