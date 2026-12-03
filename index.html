@@ -2,8 +2,17 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>からだAIラボ</title>
+<title>今日から強化！</title>
+<meta name="description" content="ブロックで実験場をつくり、人形に走る・泳ぐ・蹴るを強化学習させるブラウザゲーム。">
+<meta property="og:title" content="今日から強化！">
+<meta property="og:description" content="ブロックで実験場をつくり、人形に走る・泳ぐ・蹴るを強化学習させるブラウザゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://megoti.github.io/body-ai-lab/">
+<meta property="og:image" content="https://megoti.github.io/body-ai-lab/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -14,12 +23,12 @@
    LAYOUT: 上にタスク、左に大きなステージとグラフ、右に①環境②報酬③学習の3段パネル */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#14171b);--ink:light-dark(#15191e,#eef1f4);--sub:light-dark(#5d6670,#9aa4ae);--line:light-dark(#e3e6ea,#2a3038);--card:light-dark(#f6f7f8,#1c2026);--y:#ffc81e;--r:#ff5233;--rk:light-dark(#d43a1c,#ff7556)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
 button,select,input{font:inherit;color:inherit}
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding:16px max(2vw,14px) 6px}
 h1{margin:0;font-size:30px;line-height:1.05;font-weight:800;letter-spacing:.01em}
-h1 b{background:var(--y);color:#15191e;padding:0 6px;border-radius:6px}
+h1 b{background:var(--y);color:#15191e;padding:0 6px;border-radius:6px;margin-left:2px}
 header p{margin:0;color:var(--sub);font-size:14px}
 .tasks{display:flex;flex-wrap:wrap;gap:8px;padding:8px max(2vw,14px) 12px}
 .tasks span{align-self:center;color:var(--sub);font-size:13px;margin-right:2px}
@@ -42,7 +51,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:0 m
 .fig{position:relative;height:170px;background:var(--card);border-radius:12px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;gap:14px;font-size:13px;color:var(--sub);margin:6px 2px}.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
 aside{background:var(--card);border-radius:14px;padding:12px;align-self:start}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--line);padding:4px;border-radius:11px;margin-bottom:12px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--line);padding:4px;border-radius:11px;margin-bottom:12px}
 .tabs button{border:0;background:none;border-radius:8px;padding:8px 4px;min-height:44px;cursor:pointer;font-weight:700;font-size:14px}
 .tabs button.on{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .pane{display:none}.pane.on{display:block}
@@ -58,6 +67,17 @@ h2{font-size:16px;margin:4px 0 8px}
 .btn.go{background:var(--r);border-color:var(--r);color:#fff;flex:1 1 100%;font-size:17px}
 .btn.go.stop{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .btn.add{flex:1}
+h3.sub{font-size:14px;margin:16px 0 6px}#rcount{color:var(--sub);font-weight:500}
+#aiName{flex:1 1 150px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
+.ro{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;background:var(--bg);border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.ro label{display:flex;align-items:center;gap:8px;flex:1 1 140px;font-weight:700;cursor:pointer}.ro input{width:20px;height:20px;accent-color:var(--r)}
+.ro small{display:block;color:var(--sub);font-weight:500;font-size:12px}.ro .tag{font-size:11px;background:var(--y);color:#15191e;border-radius:4px;padding:0 5px;margin-left:4px}
+.ro button,.ro a{border:1.5px solid var(--line);background:var(--bg);border-radius:8px;min-height:36px;padding:0 10px;cursor:pointer;font-size:13px;font-weight:700;color:inherit;text-decoration:none;display:inline-flex;align-items:center}
+.empty{color:var(--sub);font-size:14px;background:var(--bg);border-radius:10px;padding:12px}
+#results table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}#results td,#results th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}#results td:last-child,#results th:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#results tr.gold td{font-weight:800}#joinCode{height:70px}.btn.sh{flex:1 1 40%;text-align:center;text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}
+#shot{position:fixed;inset:0;background:rgba(10,12,15,.8);display:none;align-items:center;justify-content:center;z-index:6;padding:16px}#shot.on{display:flex}
+#shot div{background:var(--bg);border-radius:14px;padding:14px;max-width:min(900px,100%);text-align:center}#shot img{width:100%;border-radius:8px;display:block;margin-bottom:10px}#shot p{margin:0 0 10px;color:var(--sub);font-size:14px}
 :focus-visible{outline:3px solid var(--y);outline-offset:2px}
 @media(min-width:961px){#rlist{max-height:62vh;overflow-y:auto;padding-right:4px}}
 #rlist h3{font-size:14px;color:var(--sub);margin:14px 0 6px}#rlist h3:first-child{margin-top:0}
@@ -88,7 +108,7 @@ textarea{width:100%;height:90px;font:12px monospace;border:1.5px solid var(--lin
 </style>
 </head>
 <body>
-<header><h1><b>からだ</b>AIラボ</h1><p>ブロックで実験場をつくり、人形に走る・泳ぐ・蹴るを強化学習させよう</p></header>
+<header><h1>今日から<b>強化！</b></h1><p>ブロックで実験場をつくり、人形に走る・泳ぐ・蹴るを強化学習させよう</p></header>
 <div class="tasks" id="tasks"><span>課題をえらぶ</span></div>
 <main>
   <section>
@@ -105,7 +125,7 @@ textarea{width:100%;height:90px;font:12px monospace;border:1.5px solid var(--lin
     <div class="legend"><span><i style="background:var(--r)"></i>世代ごとの平均スコア</span><span><i style="background:#9aa4ae"></i>世代の最高スコア</span></div>
   </section>
   <aside>
-    <div class="tabs" id="tabs"><button data-t="build" class="on">① 環境</button><button data-t="reward">② 報酬</button><button data-t="learn">③ 学習</button></div>
+    <div class="tabs" id="tabs"><button data-t="build" class="on">① 環境</button><button data-t="reward">② 報酬</button><button data-t="learn">③ 学習</button><button data-t="race">④ 大会</button></div>
     <div class="pane on" id="p-build">
       <h2>実験場をつくる</h2>
       <p class="hint">ブロックを選んで画面をクリック／ドラッグ。右クリックで消せます（範囲・塗りつぶしでも使えます）。</p>
@@ -123,9 +143,10 @@ textarea{width:100%;height:90px;font:12px monospace;border:1.5px solid var(--lin
         <span>1回の長さ</span><div class="pr g"><input type="range" id="dur" min="1" max="60" step="1" data-n="durN"><input type="number" id="durN" min="0.5" step="1" data-r="dur" aria-label="1回の長さ（秒）"><i>秒</i></div>
         <span>転んだら終了</span><label><input type="checkbox" id="fallEnd"> 頭や胸が着いたら打ち切り</label>
         <span>筋力</span><div class="pr g"><input type="range" id="str" min="0" max="5" step="0.1" data-n="strN"><input type="number" id="strN" min="0" step="0.1" data-r="str" aria-label="筋力"><i>倍</i></div>
+        <span>体幹サポート</span><div class="pr g"><input type="range" id="sup" min="0" max="3" step="0.1" data-n="supN"><input type="number" id="supN" min="0" step="0.1" data-r="sup" aria-label="体幹サポート"><i>倍</i></div>
         <span>重力</span><div class="pr g"><input type="range" id="grav" min="0" max="3" step="0.05" data-n="gravN"><input type="number" id="gravN" step="0.1" data-r="grav" aria-label="重力"><i>倍</i></div>
       </div>
-      <p class="hint">スライダーの端を超える値は、右の数字欄に直接入力できます（例：筋力20倍、重力0倍、速さの上限100m/s）。極端すぎて物理が壊れた試行は −50点で打ち切られます。</p>
+      <p class="hint">体幹サポートは上半身が倒れないよう支える補助です（初期値0＝補助なし）。上げると走りやすくなりますが、走り方は似てきます。スライダーの端を超える値は、右の数字欄に直接入力できます（例：筋力20倍、重力0倍、速さの上限100m/s）。極端すぎて物理が壊れた試行は −50点で打ち切られます。</p>
     </div>
     <div class="pane" id="p-learn">
       <h2>学習させる</h2>
@@ -137,15 +158,39 @@ textarea{width:100%;height:90px;font:12px monospace;border:1.5px solid var(--lin
         <span>再生するAI</span><select id="who"><option value="mean">最新のAI</option><option value="best">過去最高の個体</option></select>
         <span>1世代の個体数</span><select id="pop"><option value="16">16</option><option value="32">32</option><option value="64">64</option></select></div>
       <div class="row"><button class="btn" id="save">保存</button><button class="btn" id="load">読み込み</button><button class="btn" id="resetAI">AIをリセット</button></div>
+      <h2>シェアする</h2>
+      <div class="row"><a class="btn sh" id="shX" target="_blank" rel="noopener noreferrer">Xでポスト</a><a class="btn sh" id="shLine" target="_blank" rel="noopener noreferrer">LINEで送る</a>
+        <button class="btn sh" id="shCopy">文章をコピー</button><button class="btn sh" id="shImg">シェア画像をつくる</button></div>
+      <p class="hint" id="shText"></p>
       <p class="hint">学習法：進化戦略（ES）。少しずつ違う脳をたくさん試し、スコアの高い方向へ脳を更新します。</p>
       <details><summary>データの書き出し・読み込み</summary><textarea id="io" placeholder="ここに書き出したデータを貼り付け"></textarea>
         <div class="row"><button class="btn" id="exp">書き出してコピー</button><button class="btn" id="imp">貼り付けたデータを読む</button></div></details>
     </div>
+    <div class="pane" id="p-race">
+      <h2>大会</h2>
+      <p class="hint">登録したAIを最大6人まで同時に走らせて、タイムを競います。制限時間は120秒。ゴールできなかったAIは進んだ距離で順位が決まります。</p>
+      <h3 class="sub">AIを登録する</h3>
+      <div class="row"><input id="aiName" maxlength="16" placeholder="AIの名前（16文字まで）" aria-label="AIの名前"><button class="btn" id="aiReg">今のAIを登録</button></div>
+      <p class="hint">③ 学習の「再生するAI」で選んでいるAI（最新／過去最高）が登録されます。</p>
+      <h3 class="sub">出場するAI <span id="rcount"></span></h3>
+      <div id="roster"></div>
+      <div class="set"><span>部門</span><select id="div"><option value="land">陸上 50m</option><option value="swim">水泳 25m</option></select>
+        <span>ルール</span><select id="rule"><option value="official">公式ルール</option><option value="open">無差別級</option></select>
+        <span>再生速度</span><select id="rspd"><option value="1">1倍</option><option value="2">2倍</option><option value="4">4倍</option><option value="8">8倍</option></select></div>
+      <p class="hint">公式ルール：全員 筋力1・重力1・体幹サポートなしで競います。無差別級：AIごとの学習時の設定で走ります。</p>
+      <div class="row"><button class="btn go" id="raceGo">位置について…スタート！</button></div>
+      <div id="results"></div>
+      <h3 class="sub">オンライン対戦</h3>
+      <p class="hint">AIは「AIコード」という文字列にして送れます。各AIの「挑戦状」でリンクをコピーするかXに投稿し、相手が開くとそのAIが相手の大会に参戦します。友だちのコードやリンクを下に貼れば、あなたの大会にも呼べます。通信は使わず、サーバーにも何も送りません。</p>
+      <textarea id="joinCode" placeholder="AIコード（KK1…）または招待リンクを貼り付け" aria-label="AIコード"></textarea>
+      <div class="row"><button class="btn" id="joinBtn">このAIを参戦させる</button></div>
+    </div>
   </aside>
 </main>
 <div class="toast" id="toast"></div>
+<div id="shot" role="dialog" aria-modal="true" aria-label="シェア画像"><div><img id="shotImg" alt="シェア用の画像"><p>画像を右クリック（スマホは長押し）で保存して、投稿に添付してください。</p><button class="btn" id="shotClose">閉じる</button></div></div>
 <script>
-// からだAIラボ — 2D physics (Verlet + position-based joints) and evolution-strategy RL
+// 今日から強化！ — 2D physics (Verlet + position-based joints) and evolution-strategy RL
 (function (root) {
 'use strict';
 const TILE = 0.5, GW = 60, GH = 24;            // grid: 60 x 24 tiles = 30m x 12m
@@ -257,6 +302,54 @@ function tileAt(grid, x, y) {
   return grid[ty * GW + tx];
 }
 
+// ---------- 50m race ----------
+const RACE = {
+  land: { name: '陸上50m', dist: 50, limit: 60 },
+  swim: { name: '水泳25m', dist: 25, limit: 90 },
+  official: { strength: 1, gravity: 1, support: 0 }
+};
+function raceWorld(kind) { // 右にどこまでも続くコース（左端だけ壁）
+  const w = groundWorld(); w.inf = true;
+  if (kind === 'swim') { fillRect(w, 0, 2, 1, 8, T.STONE); fillRect(w, 2, 2, GW - 1, 7, T.WATER); w.objects.push({ type: 'start', x: 2.25, y: 2.4 }); }
+  else w.objects.push({ type: 'start', x: 2.25, y: 1 });
+  return w;
+}
+
+// ---------- AI share code: 'KK1' + base64url(binary) ----------
+// layout: u8 ver | f32 strength | f32 support | f32 gravity | u32 episodes | u8 task | f32 scale | u8 nameLen | name(utf8) | i8 x NPARAM
+const TASKS = ['run', 'swim', 'punch', 'kick', 'shoot', 'jump', 'handstand', 'flip', 'moon', 'juggle', 'free'];
+function cleanName(n) { return String(n == null ? '' : n).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, 16) || 'ななしAI'; }
+function quantize(theta) {
+  let m = 0; for (let i = 0; i < theta.length; i++) m = Math.max(m, Math.abs(theta[i]));
+  const sc = m / 127 || 1e-6, q = new Int8Array(NPARAM), out = new Float32Array(NPARAM);
+  for (let i = 0; i < NPARAM; i++) { q[i] = Math.max(-127, Math.min(127, Math.round((theta[i] || 0) / sc))); out[i] = q[i] * sc; }
+  return { q, sc, theta: out };
+}
+function b64e(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return (typeof btoa === 'function' ? btoa(s) : Buffer.from(u8).toString('base64')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function b64d(str) { str = str.replace(/-/g, '+').replace(/_/g, '/'); const s = typeof atob === 'function' ? atob(str) : Buffer.from(str, 'base64').toString('binary'); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function encodeAI(ai) {
+  const { q, sc } = quantize(ai.theta), nm = new TextEncoder().encode(cleanName(ai.name)).slice(0, 48);
+  const buf = new Uint8Array(1 + 4 * 3 + 4 + 1 + 4 + 1 + nm.length + NPARAM), dv = new DataView(buf.buffer); let o = 0;
+  dv.setUint8(o, 1); o += 1; dv.setFloat32(o, +ai.strength || 0); o += 4; dv.setFloat32(o, +ai.support || 0); o += 4; dv.setFloat32(o, ai.gravity == null ? 1 : +ai.gravity); o += 4;
+  dv.setUint32(o, Math.min(4294967295, Math.max(0, Math.floor(+ai.episodes || 0)))); o += 4; dv.setUint8(o, Math.max(0, TASKS.indexOf(ai.task))); o += 1;
+  dv.setFloat32(o, sc); o += 4; dv.setUint8(o, nm.length); o += 1; buf.set(nm, o); o += nm.length;
+  for (let i = 0; i < NPARAM; i++) buf[o + i] = q[i] & 255;
+  return 'KK1' + b64e(buf);
+}
+function decodeAI(code) { // 他人から来るデータなので、長さと数値をすべて検査する
+  code = String(code || '').trim().replace(/^.*#ai=/, '').replace(/\s+/g, '');
+  if (!/^KK1[A-Za-z0-9_-]{100,4000}$/.test(code)) throw new Error('AIコードの形式が違います');
+  const buf = b64d(code.slice(3)), dv = new DataView(buf.buffer); let o = 0;
+  if (buf.length < 24 + NPARAM || dv.getUint8(0) !== 1) throw new Error('AIコードの形式が違います');
+  o = 1; const f = (lo, hi, d) => { const v = dv.getFloat32(o); o += 4; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+  const strength = f(0, 1000, 1), support = f(0, 100, 0), gravity = f(-100, 100, 1), episodes = dv.getUint32(o); o += 4;
+  const task = TASKS[dv.getUint8(o)] || 'free'; o += 1; const sc = f(1e-9, 100, 0.01), nl = dv.getUint8(o); o += 1;
+  if (nl > 48 || buf.length !== o + nl + NPARAM) throw new Error('AIコードが壊れています');
+  let name; try { name = cleanName(new TextDecoder('utf-8', { fatal: true }).decode(buf.slice(o, o + nl))); } catch (e) { name = 'ななしAI'; } o += nl;
+  const theta = new Float32Array(NPARAM); for (let i = 0; i < NPARAM; i++) theta[i] = (buf[o + i] << 24 >> 24) * sc;
+  return { name, strength, support, gravity, episodes, task, theta };
+}
+
 // ---------- policy network ----------
 const NPARAM = NOBS * NH + NH + NH * NA + NA;
 function initParams() {
@@ -289,7 +382,7 @@ class Sim {
     this.params = null;
     this.setWorld(world); this.setCfg(cfg); this.reset();
   }
-  setWorld(w) { this.world = w; this.grid = w.grid; }
+  setWorld(w) { this.world = w; this.grid = w.grid; this.inf = !!w.inf; }
   setCfg(c) { this.cfg = c; }
   reset() {
     const w = this.world, st = w.objects.find(o => o.type === 'start') || { x: 3, y: 1 };
@@ -356,7 +449,8 @@ class Sim {
     let hit = 0, nxs = 0, nys = 0;
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       let t;
-      if (tx < 0 || tx >= GW || ty < 0) t = T.STONE; else if (ty >= GH) continue; else t = grid[ty * GW + tx];
+      const tc = tx >= GW && this.inf ? GW - 1 : tx;
+      if (tc < 0 || tc >= GW || ty < 0) t = T.STONE; else if (ty >= GH) continue; else t = grid[ty * GW + tc];
       if (!SOLID[t]) continue;
       const bx0 = tx * TILE, by0 = ty * TILE, bx1 = bx0 + TILE, by1 = by0 + TILE;
       const cx = x < bx0 ? bx0 : x > bx1 ? bx1 : x, cy = y < by0 ? by0 : y > by1 ? by1 : y;
@@ -365,7 +459,7 @@ class Sim {
       if (d2 > 1e-12) { const d = Math.sqrt(d2); nx = dx / d; ny = dy / d; pen = r - d; }
       else { // center inside: push out through the nearest open face
         const up = by1 - y, dn = y - by0, lf = x - bx0, rt = bx1 - x;
-        const sol = (ax, ay) => ax < 0 || ax >= GW || ay < 0 ? 1 : ay >= GH ? 0 : SOLID[grid[ay * GW + ax]];
+        const sol = (ax, ay) => { if (ax >= GW && this.inf) ax = GW - 1; return ax < 0 || ax >= GW || ay < 0 ? 1 : ay >= GH ? 0 : SOLID[grid[ay * GW + ax]]; };
         let best = 1e9; nx = 0; ny = 1;
         if (!sol(tx, ty + 1) && up < best) { best = up; nx = 0; ny = 1; }
         if (!sol(tx, ty - 1) && dn < best) { best = dn; nx = 0; ny = -1; }
@@ -426,6 +520,14 @@ class Sim {
       let c = (d[9] ? kp : 0.4) * wrap(tgt - ang) - kd * om;
       const mc = d[9] ? maxC : 0.1; c = c > mc ? mc : c < -mc ? -mc : c;
       this.rotateJoint(j, c); this.jprev[j] = ang;
+    }
+    // 体幹サポート（任意・初期値0）: 胸を腰の真上へ戻す補助の力
+    const sup = cfg.support || 0;
+    if (sup > 0) {
+      const lx = x[1] - x[2], ly = y[1] - y[2], lean = Math.atan2(lx, ly), plx = qx[1] - qx[2], ply = qy[1] - qy[2];
+      const om = wrap(lean - Math.atan2(plx, ply)), c = clamp((0.06 * lean + 0.5 * om) * sup, -0.03 * sup, 0.03 * sup);
+      const cs = Math.cos(c), sn = Math.sin(c), nx = lx * cs - ly * sn, ny = lx * sn + ly * cs;
+      x[1] = x[2] + nx; y[1] = y[2] + ny;
     }
     // integrate
     for (let i = 0; i < NP; i++) {
@@ -609,7 +711,7 @@ class Trainer {
   }
 }
 
-const API = { resolveParams, TILE, GW, GH, T, SOLID, DT, PD, SEG, JD, NP, REWARDS, PRESETS, NPARAM, Sim, Trainer, emptyWorld, tileAt, initParams };
+const API = { RACE, raceWorld, encodeAI, decodeAI, quantize, cleanName, resolveParams, TILE, GW, GH, T, SOLID, DT, PD, SEG, JD, NP, REWARDS, PRESETS, NPARAM, Sim, Trainer, emptyWorld, tileAt, initParams };
 if (typeof module !== 'undefined') module.exports = API; else root.Lab = API;
 })(this);
 
@@ -620,13 +722,13 @@ const {TILE,GW,GH,T,PRESETS,REWARDS,Sim,Trainer,tileAt,NPARAM}=Lab;
 const $=id=>document.getElementById(id);
 const TOOLS=[{k:'dirt',n:'土',c:'#8b5a2b',t:T.DIRT},{k:'stone',n:'石',c:'#8d949b',t:T.STONE},{k:'ice',n:'氷',c:'#bfe9ff',t:T.ICE},{k:'water',n:'水',c:'#2f7fd8',t:T.WATER},
   {k:'ball',n:'ボール',c:'#ffffff'},{k:'bag',n:'サンドバッグ',c:'#d6452b'},{k:'goal',n:'ゴール',c:'#e9edf1'},{k:'start',n:'スタート',c:'#ffc81e'},{k:'erase',n:'消す',c:'#8fd0f5'}];
-let world,cfg,trainer,demo,preview,tab='build',tool='dirt',running=false,target=Infinity,mode='watch',spd=1,who='mean',follow=true,task='run',undo=[],lastRate=0;
+let race=null,world,cfg,trainer,demo,preview,tab='build',tool='dirt',running=false,target=Infinity,mode='watch',spd=1,who='mean',follow=true,task='run',undo=[],lastRate=0;
 const toastEl=$('toast');let tt;function toast(s){toastEl.textContent=s;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2200)}
 
 // ---------- setup ----------
 function setTask(k,quiet){
   const P=PRESETS[k];task=k;world=P.make();
-  cfg={rewards:{...P.rewards},fallEnd:P.fallEnd,duration:P.duration,strength:cfg?cfg.strength??1:1,gravity:cfg?cfg.gravity??1:1,pop:+(cfg&&cfg.pop||32),rp:JSON.parse(JSON.stringify(P.rp||{})),win:{}};
+  cfg={rewards:{...P.rewards},fallEnd:P.fallEnd,duration:P.duration,strength:P.strength??1,support:cfg?cfg.support??0:0,gravity:1,pop:+(cfg&&cfg.pop||32),rp:JSON.parse(JSON.stringify(P.rp||{})),win:{}};
   undo=[];newAI();syncUI();
   document.querySelectorAll('#tasks .chip').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   if(!quiet)toast(`「${P.name}」の実験場と報酬をセットしました`);
@@ -644,7 +746,6 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.data
   document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+tab))};
 
 // rewards UI
-const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const pctl=p=>p.type==='sel'?`<div class="pr"><span>${p.label}</span><select data-p="${p.key}">${p.opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></div>`
   :`<div class="pr"><span>${p.label}</span><input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.def}" data-p="${p.key}" aria-label="${p.label}"><input type="number" step="${p.step}" ${p.min>=0?'min="0"':''} data-p="${p.key}" aria-label="${p.label}（数値）"><i>${p.unit||''}</i></div>`;
 const rrow=r=>`<div class="rw" data-k="${r.k}"><label><input type="checkbox">${r.name}<span class="w"></span></label><small>${r.desc}</small>
@@ -653,13 +754,13 @@ const rrow=r=>`<div class="rw" data-k="${r.k}"><label><input type="checkbox">${r
   <div class="pr tm"><span>点がつく時間</span><input type="number" data-w="0" min="0" step="0.5" placeholder="0" aria-label="開始秒">〜<input type="number" data-w="1" min="0" step="0.5" placeholder="最後" aria-label="終了秒">秒</div></details></div></div>`;
 $('rlist').innerHTML='<h3>基本</h3>'+REWARDS.filter(r=>!r.fun).map(rrow).join('')+'<h3>おもしろ</h3>'+REWARDS.filter(r=>r.fun).map(rrow).join('');
 $('rlist').addEventListener('input',e=>{const el=e.target,row=el.closest('.rw');if(!row)return;const k=row.dataset.k,def=REWARDS.find(r=>r.k===k);
-  if(el.dataset.p){const pd=def.ps.find(p=>p.key===el.dataset.p);if(el.value==='')return;cfg.rp=cfg.rp||{};(cfg.rp[k]=cfg.rp[k]||{})[pd.key]=pd.type==='sel'?el.value:(pd.min>=0?Math.max(0,+el.value):+el.value)}
+  if(el.dataset.p){const pd=def.ps.find(p=>p.key===el.dataset.p);if(el.value==='')return;cfg.rp=cfg.rp||{};(cfg.rp[k]=cfg.rp[k]||{})[pd.key]=pd.type==='sel'?el.value:num(el.value,pd.min>=0?0:-1e4,1e4,pd.def)}
   else if(el.dataset.w){cfg.win=cfg.win||{};const a=cfg.win[k]||['',''];a[+el.dataset.w]=el.value===''?'':Math.max(0,+el.value);if(a[0]===''&&a[1]==='')delete cfg.win[k];else cfg.win[k]=a}
   else{const cb=row.querySelector('[type=checkbox]');let w=el.classList.contains('wn')?+el.value:+row.querySelector('.wt').value;
     if(el===cb&&cb.checked&&!w)w=1;if(el.classList.contains('wt'))row.querySelector('.wn').value=w;
-    if(cb.checked)cfg.rewards[k]=w;else delete cfg.rewards[k]}
+    w=num(w,-1e4,1e4,1);if(cb.checked)cfg.rewards[k]=w;else delete cfg.rewards[k]}
   syncUI()});
-const GS={dur:['duration',1,v=>Math.max(0.5,v)],str:['strength',1,v=>Math.max(0,v)],grav:['gravity',1,v=>v]};
+const GS={dur:['duration',1,v=>num(v,0.5,600,10)],str:['strength',1,v=>num(v,0,1000,1)],sup:['support',0,v=>num(v,0,100,0)],grav:['gravity',1,v=>num(v,-100,100,1)]};
 for(const [id,[key,,fix]] of Object.entries(GS))for(const el of [$(id),$(id+'N')])el.addEventListener('input',()=>{if(el.value==='')return;cfg[key]=fix(+el.value);syncUI()});
 $('fallEnd').onchange=e=>{cfg.fallEnd=e.target.checked};
 
@@ -691,12 +792,53 @@ $('mode').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.
 $('camb').onclick=()=>{follow=!follow;$('camb').textContent='カメラ: '+(follow?'追いかける':'全体')};
 $('resetAI').onclick=()=>{newAI();toast('AIの脳をリセットしました')};
 
+// share
+const SHARE_URL=/\.github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://megoti.github.io/body-ai-lab/';
+function shareText(){const n=PRESETS[task]?PRESETS[task].name:'オリジナル',b=trainer.best>-Infinity?trainer.best.toFixed(1):'0';
+  return trainer.episodes?`「今日から強化！」でAIに「${n}」を${trainer.episodes.toLocaleString()}回 学習させたら、最高スコア${b}点になった！ #今日から強化`:`ブロックで実験場をつくって、人形に走る・泳ぐ・蹴るを強化学習させるゲーム「今日から強化！」 #今日から強化`}
+function updShare(){const t=shareText();$('shText').textContent=t;$('shX').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&url='+encodeURIComponent(SHARE_URL);
+  $('shLine').href='https://social-plugins.line.me/lineit/share?url='+encodeURIComponent(SHARE_URL)+'&text='+encodeURIComponent(t)}
+$('shX').addEventListener('pointerdown',updShare);$('shLine').addEventListener('pointerdown',updShare);$('shX').addEventListener('focus',updShare);$('shLine').addEventListener('focus',updShare);
+$('shCopy').onclick=async()=>{updShare();try{await navigator.clipboard.writeText(shareText()+' '+SHARE_URL);toast('コピーしました')}catch(e){toast('コピーできませんでした。下の文章を選択してコピーしてください')}};
+$('shImg').onclick=()=>{
+  const W=cv.width,H=cv.height,band=Math.round(H*.26),c=document.createElement('canvas');c.width=W;c.height=H+band;const g=c.getContext('2d');
+  g.drawImage(cv,0,0);g.fillStyle='#15191e';g.fillRect(0,H,W,band);
+  const f=band*.34;g.font=`800 ${f}px "M PLUS Rounded 1c",sans-serif`;g.textBaseline='middle';g.textAlign='left';
+  g.fillStyle='#fff';g.fillText('今日から',band*.25,H+band*.5);const w1=g.measureText('今日から').width;
+  g.fillStyle='#ffc81e';g.fillRect(band*.25+w1+4,H+band*.5-f*.62,g.measureText('強化！').width+f*.3,f*1.24);g.fillStyle='#15191e';g.fillText('強化！',band*.25+w1+4+f*.15,H+band*.5);
+  const n=PRESETS[task]?PRESETS[task].name:'オリジナル';g.textAlign='right';g.fillStyle='#fff';g.font=`700 ${band*.2}px "M PLUS Rounded 1c",sans-serif`;
+  g.fillText(`${n}  ${trainer.episodes.toLocaleString()}回学習`,W-band*.25,H+band*.36);g.fillStyle='#ffc81e';
+  g.fillText(trainer.best>-Infinity?`最高スコア ${trainer.best.toFixed(1)}`:'これから学習！',W-band*.25,H+band*.66);
+  $('shotImg').src=c.toDataURL('image/png');$('shot').classList.add('on');$('shotClose').focus()};
+$('shotClose').onclick=()=>$('shot').classList.remove('on');$('shot').onclick=e=>{if(e.target.id==='shot')$('shot').classList.remove('on')};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('shot').classList.remove('on')});
+
 // save / load
 function pack(){return JSON.stringify({v:1,task,grid:Array.from(world.grid),objects:world.objects,cfg,theta:Array.from(trainer.theta,v=>+v.toFixed(5)),
   best:trainer.best,bestParams:Array.from(trainer.bestParams,v=>+v.toFixed(5)),episodes:trainer.episodes,gen:trainer.gen,history:trainer.history.slice(-1500)})}
-function unpack(s){const d=JSON.parse(s);if(!d||d.v!==1||d.theta.length!==NPARAM)throw 0;
-  task=d.task;world={grid:Uint8Array.from(d.grid),objects:d.objects};cfg=d.cfg;newAI(d.theta);
-  Object.assign(trainer,{best:d.best,episodes:d.episodes,gen:d.gen,history:d.history});trainer.bestParams=Float32Array.from(d.bestParams);
+const num=(v,lo,hi,def)=>{v=+v;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):def};
+function sanitize(d){ // 読み込むデータは他人が作ったものかもしれないので、形と値をすべて検査して作り直す
+  if(!d||typeof d!=='object'||d.v!==1||!Array.isArray(d.grid)||d.grid.length!==GW*GH||!Array.isArray(d.theta)||d.theta.length!==NPARAM)throw 0;
+  const c=d.cfg&&typeof d.cfg==='object'?d.cfg:{},rewards={},rp={},win={};
+  for(const r of REWARDS){
+    if(c.rewards&&Object.prototype.hasOwnProperty.call(c.rewards,r.k))rewards[r.k]=num(c.rewards[r.k],-1e4,1e4,1);
+    for(const p of r.ps||[]){const v=c.rp&&c.rp[r.k]&&c.rp[r.k][p.key];if(v===undefined)continue;
+      (rp[r.k]=rp[r.k]||{})[p.key]=p.type==='sel'?(p.opts.some(o=>o[0]===String(v))?String(v):p.def):num(v,-1e4,1e4,p.def)}
+    const w=c.win&&c.win[r.k];if(Array.isArray(w))win[r.k]=[0,1].map(i=>w[i]===''||w[i]==null?'':num(w[i],0,1e4,''));
+  }
+  if(c.headH!==undefined&&!(rp.upright&&'h' in rp.upright))(rp.upright=rp.upright||{}).h=num(c.headH,0,10,1.6);
+  const arr=(a,n,lo,hi)=>Float32Array.from({length:n},(_,i)=>num(a&&a[i],lo,hi,0));
+  return{task:Object.prototype.hasOwnProperty.call(PRESETS,d.task)?d.task:'free',
+    grid:Uint8Array.from(d.grid,t=>(t|0)>=0&&(t|0)<=4?t|0:0),
+    objects:(Array.isArray(d.objects)?d.objects:[]).slice(0,300).filter(o=>o&&['start','ball','bag','goal'].includes(o.type)).map(o=>({type:o.type,x:num(o.x,0,GW*TILE,3),y:num(o.y,0,GH*TILE,1)})),
+    cfg:{rewards,rp,win,fallEnd:!!c.fallEnd,duration:num(c.duration,0.5,600,10),strength:num(c.strength,0,1000,1),support:num(c.support,0,100,0),gravity:num(c.gravity,-100,100,1),pop:[16,32,64].includes(+c.pop)?+c.pop:32},
+    theta:arr(d.theta,NPARAM,-1e3,1e3),bestParams:arr(Array.isArray(d.bestParams)&&d.bestParams.length===NPARAM?d.bestParams:d.theta,NPARAM,-1e3,1e3),
+    best:d.best==null?-Infinity:num(d.best,-1e9,1e9,-Infinity),episodes:Math.floor(num(d.episodes,0,1e10,0)),gen:Math.floor(num(d.gen,0,1e9,0)),
+    history:(Array.isArray(d.history)?d.history:[]).slice(-4000).filter(h=>Array.isArray(h)).map(h=>[num(h[0],-1e9,1e9,0),num(h[1],-1e9,1e9,0)])};
+}
+function unpack(s){if(typeof s!=='string'||s.length>3e6)throw 0;const d=sanitize(JSON.parse(s));
+  task=d.task;world={grid:d.grid,objects:d.objects};cfg=d.cfg;newAI(d.theta);
+  Object.assign(trainer,{best:d.best,episodes:d.episodes,gen:d.gen,history:d.history});trainer.bestParams=d.bestParams;
   resetDemo();syncUI();document.querySelectorAll('#tasks .chip').forEach(b=>b.classList.toggle('on',b.dataset.k===task))}
 $('save').onclick=()=>{try{localStorage.setItem('bodyAiLab',pack());toast('このブラウザに保存しました')}catch(e){toast('保存できませんでした（書き出しを使ってください）')}};
 $('load').onclick=()=>{try{const s=localStorage.getItem('bodyAiLab');if(!s)return toast('保存データがありません');unpack(s);toast('読み込みました')}catch(e){toast('読み込めませんでした')}};
@@ -751,7 +893,7 @@ cv.addEventListener('pointerleave',()=>hover=null);
 // ---------- drawing ----------
 function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}
 const ro=new ResizeObserver(()=>{resize();resizeChart()});ro.observe($('stage'));
-const X=x=>(x-cam.ox)*cam.s,Y=y=>cv.height-(y-cam.oy)*cam.s;
+const X=x=>(x-cam.ox)*cam.s,Y=y=>cam.by-(y-cam.oy)*cam.s;
 function hash(a,b){let h=a*374761393+b*668265263;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967295}
 function drawTiles(edit){
   const s=cam.s,g=world.grid,x0=Math.max(0,Math.floor(cam.ox/TILE)),x1=Math.min(GW-1,Math.floor((cam.ox+cv.width/s)/TILE)),y1=Math.min(GH-1,Math.floor((cam.oy+cv.height/s)/TILE)),y0=Math.max(0,Math.floor(cam.oy/TILE));
@@ -804,7 +946,7 @@ function drawObjs(sim,edit){
       for(let k=0;k<3;k++){const a=o.ang+k*2.094;ctx.beginPath();ctx.arc(x+Math.cos(a)*r*.55,y-Math.sin(a)*r*.55,r*.24,0,7);ctx.fill()}}}
 }
 function drawScene(sim,edit,time){
-  const W=cv.width,H=cv.height;
+  const W=cv.width,H=cv.height;cam.by=H;
   if(!edit&&follow){cam.s=W/12;const vw=12,vh=H/cam.s;cam.ox=Math.min(Math.max(sim.x[2]-4.5,0),GW*TILE-vw);cam.oy=Math.min(Math.max(sim.y[2]-1.9,0),Math.max(0,GH*TILE-vh))}
   else{cam.s=W/(GW*TILE);cam.ox=0;cam.oy=0}
   const gr=ctx.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#6ec1f0');gr.addColorStop(1,'#d8f1ff');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
@@ -838,8 +980,102 @@ function drawChart(){
   line(1,'#9aa4ae',1.5);line(0,'#ff5233',2.5);
 }
 
+// ---------- race ----------
+const {RACE,raceWorld,encodeAI,decodeAI,cleanName}=Lab;
+let roster=[];
+function saveRoster(){try{localStorage.setItem('kyoka_roster',JSON.stringify(roster.map(r=>({code:r.code,guest:r.guest,sel:r.sel}))))}catch(e){}}
+function loadRoster(){try{const a=JSON.parse(localStorage.getItem('kyoka_roster')||'[]');if(Array.isArray(a))for(const r of a.slice(0,30)){try{addAI(r.code,!!r.guest,r.sel!==false,true)}catch(e){}}}catch(e){}}
+function addAI(code,guest,sel=true,quiet){
+  const a=decodeAI(code);code=encodeAI(a);
+  if(roster.some(r=>r.code===code)){if(!quiet)toast(`「${a.name}」はもう登録されています`);return null}
+  if(roster.length>=30)throw new Error('登録は30人までです。いらないAIを消してください');
+  const r={...a,code,guest,sel:sel&&roster.filter(x=>x.sel).length<6};roster.push(r);if(!quiet){saveRoster();renderRoster();prepRace()}return r}
+const inviteURL=r=>SHARE_URL+'#ai='+r.code;
+function renderRoster(){
+  const box=$('roster');box.replaceChildren();$('rcount').textContent=`（${roster.filter(r=>r.sel).length}/6人 出場）`;
+  if(!roster.length){const d=document.createElement('div');d.className='empty';d.textContent='まだ登録されたAIがいません。学習させたAIに名前をつけて「今のAIを登録」を押してください。';box.append(d);return}
+  roster.forEach((r,i)=>{const row=document.createElement('div');row.className='ro';
+    const lb=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=r.sel;
+    cb.onchange=()=>{if(cb.checked&&roster.filter(x=>x.sel).length>=6){cb.checked=false;return toast('出場できるのは6人までです')}r.sel=cb.checked;saveRoster();renderRoster();prepRace()};
+    const nm=document.createElement('span');nm.textContent=r.name;if(r.guest){const t=document.createElement('span');t.className='tag';t.textContent='ゲスト';nm.append(t)}
+    const meta=document.createElement('small');meta.textContent=`${(PRESETS[r.task]||{name:'?'}).name}を${r.episodes.toLocaleString()}回学習 ・ 筋力${+r.strength.toFixed(1)}${r.support>0?' ・ サポート'+(+r.support.toFixed(1)):''}`;nm.append(meta);
+    lb.append(cb,nm);
+    const cp=document.createElement('button');cp.textContent='挑戦状をコピー';cp.onclick=async()=>{try{await navigator.clipboard.writeText(`私のAI「${r.name}」に勝てる？ #今日から強化\n`+inviteURL(r));toast('招待リンクをコピーしました')}catch(e){$('joinCode').value=inviteURL(r);toast('下の欄にリンクを出しました。コピーしてください')}};
+    const x=document.createElement('a');x.textContent='Xで挑戦状';x.target='_blank';x.rel='noopener noreferrer';x.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(`私のAI「${r.name}」に勝てる？ #今日から強化`)+'&url='+encodeURIComponent(inviteURL(r));
+    const del=document.createElement('button');del.textContent='削除';del.setAttribute('aria-label',r.name+'を削除');del.onclick=()=>{roster.splice(i,1);saveRoster();renderRoster();prepRace()};
+    row.append(lb,cp,x,del);box.append(row)});
+}
+$('aiReg').onclick=()=>{
+  if(!trainer.episodes)return toast('先に③ 学習でAIを学習させてください');
+  const th=who==='best'&&trainer.gen?trainer.bestParams:trainer.theta;
+  const name=cleanName($('aiName').value||(PRESETS[task]?PRESETS[task].name+'AI':'わたしのAI'));
+  try{const r=addAI(encodeAI({name,theta:th,strength:cfg.strength??1,support:cfg.support??0,gravity:cfg.gravity??1,episodes:trainer.episodes,task}),false);if(r){toast(`「${r.name}」を登録しました`);$('aiName').value=''}}catch(e){toast(e.message||'登録できませんでした')}};
+$('joinBtn').onclick=()=>{try{const r=addAI($('joinCode').value,true);if(r){toast(`「${r.name}」が参戦しました！`);$('joinCode').value=''}}catch(e){toast(e.message&&/AI|登録/.test(e.message)?e.message:'AIコードを読み取れませんでした')}};
+function prepRace(){
+  const kind=$('div').value==='swim'?'swim':'land',RC={...RACE[kind],kind},picks=roster.filter(r=>r.sel).slice(0,6),w=raceWorld(kind),off=$('rule').value==='official';
+  race={rc:RC,state:'ready',cd:0,t:0,runners:picks.map(a=>{const c={rewards:{},rp:{},win:{},fallEnd:false,duration:RC.limit,...(off?RACE.official:{strength:a.strength,support:a.support,gravity:a.gravity})};
+    const s=new Sim(w,c);s.params=a.theta;s.reset();return{a,s,fin:null,prev:0}})};$('results').replaceChildren();
+  $('raceGo').textContent='位置について…スタート！';
+}
+$('rule').onchange=prepRace;$('div').onchange=prepRace;
+$('raceGo').onclick=()=>{if(!race||!race.runners.length)return toast('出場するAIを選んでください');if(race.state!=='ready')prepRace();race.state='count';race.cd=150;$('raceGo').textContent='レース中…'};
+function raceTick(){
+  if(!race)return;if(race.state==='count'){if(--race.cd<=0)race.state='run';return}
+  if(race.state!=='run')return;
+  for(let k=0;k<+$('rspd').value;k++){let alive=0;
+    for(const r of race.runners){const s=r.s;if(s.done)continue;const before=s.x[2]-s.sx;s.step();const d=s.x[2]-s.sx;
+      if(r.fin===null&&d>=race.rc.dist)r.fin=(s.t-1+(race.rc.dist-before)/Math.max(1e-6,d-before))*Lab.DT;
+      if(r.fin!==null&&s.t*Lab.DT>r.fin+2)s.done=true;if(!s.done)alive++}
+    race.t++;if(!alive){race.state='done';showResults();break}}
+}
+function showResults(){
+  const rs=race.runners.map(r=>({name:r.a.name,fin:r.fin,d:r.s.x[2]-r.s.sx})).sort((a,b)=>(a.fin??1e9)-(b.fin??1e9)||b.d-a.d);
+  const tb=document.createElement('table'),hd=tb.insertRow();['順位','名前','記録'].forEach(t=>{const th=document.createElement('th');th.textContent=t;hd.append(th)});
+  rs.forEach((r,i)=>{const tr=tb.insertRow();if(i===0)tr.className='gold';[`${i+1}位`,r.name,r.fin!==null?r.fin.toFixed(2)+'秒':`途中 ${Math.max(0,r.d).toFixed(1)}m`].forEach(t=>{tr.insertCell().textContent=t})});
+  const txt=`${race.rc.name}の結果！ `+rs.slice(0,3).map((r,i)=>`${i+1}位 ${r.name} ${r.fin!==null?r.fin.toFixed(2)+'秒':Math.max(0,r.d).toFixed(1)+'m'}`).join(' / ')+' #今日から強化';
+  const a=document.createElement('a');a.className='btn sh';a.textContent='結果をXでポスト';a.target='_blank';a.rel='noopener noreferrer';a.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(txt)+'&url='+encodeURIComponent(SHARE_URL);
+  const again=document.createElement('button');again.className='btn sh';again.textContent='もう一度';again.onclick=prepRace;
+  const row=document.createElement('div');row.className='row';row.append(a,again);$('results').replaceChildren(tb,row);$('raceGo').textContent='もう一度スタート';race.state='done';
+}
+function drawRace(time){
+  const W=cv.width,H=cv.height,d=devicePixelRatio||1,rn=race?race.runners:[],n=Math.max(1,rn.length),lh=H/n,sw=race&&race.rc.kind==='swim',dist=race?race.rc.dist:50;
+  const s=Math.min(lh/2.9,W/9);
+  ctx.fillStyle='#6ec1f0';ctx.fillRect(0,0,W,H);
+  let lead=2.25;for(const r of rn)lead=Math.max(lead,r.s.x[2]);
+  cam.s=s;cam.ox=Math.max(0,lead-W/s*0.55);
+  if(!rn.length){ctx.fillStyle='#15191e';ctx.font=`700 ${16*d}px "M PLUS Rounded 1c"`;ctx.textAlign='center';ctx.fillText('④ 大会タブで出場するAIを選んでください',W/2,H/2);return}
+  rn.forEach((r,i)=>{const top=i*lh;ctx.save();ctx.beginPath();ctx.rect(0,top,W,lh);ctx.clip();
+    cam.by=top+lh;cam.oy=sw?4.75-lh/s:1-Math.min(.45,lh/s*.18);const gy=Y(1),wy=sw?Y(4):gy,sx0=r.s.sx;
+    const g=ctx.createLinearGradient(0,top,0,wy);g.addColorStop(0,'#7cc8f3');g.addColorStop(1,'#d8f1ff');ctx.fillStyle=g;ctx.fillRect(0,top,W,wy-top);
+    if(sw){ctx.fillStyle='#bfe6f2';ctx.fillRect(0,wy,W,gy-wy);ctx.fillStyle='#8fc9de';ctx.fillRect(0,gy,W,top+lh-gy);
+      ctx.fillStyle='rgba(255,255,255,.5)';for(let k=Math.floor(cam.ox/.5);k*.5<cam.ox+W/s;k++)ctx.fillRect(X(k*.5),gy,d,top+lh-gy);
+      const fx=X(0.5);if(fx>0){ctx.fillStyle='#8d949b';ctx.fillRect(0,wy,fx+2,top+lh-wy)}}
+    else{ctx.fillStyle='#c8553d';ctx.fillRect(0,gy,W,top+lh-gy)}
+    for(let m=0;m<=dist+20;m+=sw?5:10){const px=X(sx0+m);if(px<-50||px>W+50)continue;
+      if(m===dist){const y0=sw?wy:gy,sq=Math.max(3,(top+lh-y0)/(sw?6:3));for(let a=0;a*sq<top+lh-y0;a++)for(let b=0;b<2;b++){ctx.fillStyle=(a+b)%2?'#fff':'#15191e';ctx.fillRect(px+b*sq,y0+a*sq,sq,sq)}
+        ctx.fillStyle='#15191e';ctx.fillRect(px,top+2*d,2*d,y0-top);if(i===0){ctx.font=`800 ${12*d}px "M PLUS Rounded 1c"`;ctx.textAlign='center';ctx.fillText('ゴール',px,top+14*d)}}
+      else{ctx.fillStyle=sw?'rgba(30,80,120,.35)':'rgba(255,255,255,.9)';ctx.fillRect(px-d,gy,2*d,top+lh-gy);if(i===n-1||n<=3){ctx.font=`700 ${11*d}px "M PLUS Rounded 1c"`;ctx.textAlign='center';ctx.fillStyle='rgba(21,25,30,.6)';ctx.fillText(m+'m',px,(sw?wy:gy)-4*d)}}}
+    drawBody(r.s);
+    if(sw){ctx.fillStyle='rgba(40,125,225,.38)';ctx.fillRect(0,wy,W,gy-wy);ctx.fillStyle='rgba(235,250,255,.9)';ctx.fillRect(0,wy,W,Math.max(2,d*1.5));
+      for(let x=-((cam.ox*s)%(16*d));x<W;x+=16*d){ctx.fillStyle='#e03a2a';ctx.fillRect(x,top+lh-4*d,8*d,4*d);ctx.fillStyle='#fff';ctx.fillRect(x+8*d,top+lh-4*d,8*d,4*d)}}
+    else{ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(0,top+lh-2*d,W,2*d)}
+    const dd=Math.max(0,r.s.x[2]-r.s.sx),fs=Math.max(11,Math.min(15,lh/d/5))*d;
+    ctx.font=`800 ${fs}px "M PLUS Rounded 1c"`;ctx.textAlign='left';ctx.textBaseline='top';
+    const label=`${i+1}  ${r.a.name}`,tw=ctx.measureText(label).width;ctx.fillStyle='rgba(21,25,30,.75)';ctx.fillRect(6*d,top+5*d,tw+12*d,fs+8*d);ctx.fillStyle='#fff';ctx.fillText(label,12*d,top+9*d);
+    const rt=r.fin!==null?r.fin.toFixed(2)+'秒':dd.toFixed(1)+'m';ctx.textAlign='right';const rw=ctx.measureText(rt).width;
+    ctx.fillStyle=r.fin!==null?'#ffc81e':'rgba(21,25,30,.75)';ctx.fillRect(W-rw-18*d,top+5*d,rw+12*d,fs+8*d);ctx.fillStyle=r.fin!==null?'#15191e':'#fff';ctx.fillText(rt,W-12*d,top+9*d);ctx.textBaseline='alphabetic';
+    ctx.restore()});
+  if(race.state!=='ready'){const tt=(race.t*Lab.DT).toFixed(2)+'秒';ctx.font=`800 ${16*d}px "M PLUS Rounded 1c"`;ctx.textAlign='center';ctx.textBaseline='top';const tw=ctx.measureText(tt).width;
+    ctx.fillStyle='rgba(21,25,30,.8)';ctx.fillRect(W/2-tw/2-10*d,4*d,tw+20*d,24*d);ctx.fillStyle='#fff';ctx.fillText(tt,W/2,8*d);ctx.textBaseline='alphabetic'}
+  if(race.state==='count'){const c=Math.ceil(race.cd/50),txt=c>=3?'位置について':c===2?'よーい':'ドン！';ctx.fillStyle='rgba(21,25,30,.55)';ctx.fillRect(0,H/2-34*d,W,68*d);ctx.fillStyle='#ffc81e';ctx.font=`800 ${40*d}px "M PLUS Rounded 1c"`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,W/2,H/2);ctx.textBaseline='alphabetic'}
+}
+function readHash(){const h=location.hash;if(!h.startsWith('#ai='))return;
+  try{const r=addAI(h,true);if(r){toast(`「${r.name}」から挑戦状が届きました！ ④ 大会で対戦できます`);$('tabs').querySelector('[data-t=race]').click()}}catch(e){toast('招待リンクのAIを読み取れませんでした')}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+addEventListener('hashchange',readHash);
+
 // ---------- main loop ----------
-let epMark=0,tMark=performance.now(),lastGen=-1,frame=0;
+let hudKey='',epMark=0,tMark=performance.now(),lastGen=-1,frame=0;
 function loop(now){
   frame++;
   if(running){
@@ -847,6 +1083,9 @@ function loop(now){
     else{const t0=performance.now();while(performance.now()-t0<24){for(let k=0;k<300&&trainer.episodes<target;k++)trainer.tick();if(trainer.episodes>=target)break}}
     if(trainer.episodes>=target){running=false;target=Infinity;updGo();toast(`学習が終わりました（${trainer.episodes.toLocaleString()}回）`);resetDemo()}
   }
+  $('hud').hidden=tab==='race';
+  if(tab==='race'){raceTick();drawRace(now/1000);$('camb').hidden=true}
+  else{
   const watching=running&&mode==='watch',edit=tab==='build'&&!running,still=tab==='reward';
   let sim;
   if(edit||still){sim=preview}
@@ -855,8 +1094,10 @@ function loop(now){
   drawScene(sim,edit,now/1000);
   // hud
   const lab=edit?'編集モード':still?'報酬の設定中（止めています）'+(running?' ・ 学習は裏で進行中':''):watching?`学習中の挑戦 ・ 世代${trainer.gen+1} 個体${trainer.idx+1}/${trainer.pop}`:(who==='best'?'過去最高の個体を再生':'最新のAIを再生');
-  $('hud').innerHTML=`<div>${lab}</div>`+(edit||still?'':`<div>${(sim.t/60).toFixed(1)}秒</div><div class="sc">スコア ${sim.total.toFixed(1)}</div>${sim.broken?'<div>物理が壊れた！</div>':sim.fallen?'<div>転倒</div>':''}`);
+  const hb=[lab];if(!(edit||still)){hb.push((sim.t/60).toFixed(1)+'秒','スコア '+sim.total.toFixed(1));if(sim.broken)hb.push('物理が壊れた！');else if(sim.fallen)hb.push('転倒')}
+  const hk=hb.join('|');if(hk!==hudKey){hudKey=hk;$('hud').replaceChildren(...hb.map((t,i)=>{const d=document.createElement('div');d.textContent=t;if(i===2)d.className='sc';return d}))}
   $('camb').hidden=edit;
+  }
   if(now-tMark>1000){lastRate=(trainer.episodes-epMark)*1000/(now-tMark);epMark=trainer.episodes;tMark=now}
   if(frame%6===0){
     $('sEp').textContent=trainer.episodes.toLocaleString();$('sGen').textContent=trainer.gen.toLocaleString();
@@ -864,11 +1105,12 @@ function loop(now){
     $('sBest').textContent=trainer.best>-Infinity?trainer.best.toFixed(1):'–';$('sSpd').textContent=running?lastRate.toFixed(0)+'回/秒':'停止中';
     $('prog').style.width=(target!==Infinity&&running?Math.min(100,100*(1-(target-trainer.episodes)/Math.max(1,target-epStart))):0)+'%';
     if(trainer.gen!==lastGen){lastGen=trainer.gen;drawChart()}
+    if(frame%60===0)updShare();
   }
   requestAnimationFrame(loop);
 }
 let epStart=0;document.querySelectorAll('.btn.add').forEach(b=>b.addEventListener('click',()=>{epStart=trainer.episodes}));
-setTask('run',true);resize();resizeChart();requestAnimationFrame(loop);
+setTask('run',true);resize();resizeChart();updShare();loadRoster();renderRoster();prepRace();readHash();requestAnimationFrame(loop);
 }
 </script>
 </body>
