@@ -29,7 +29,9 @@ button,select,input{font:inherit;color:inherit}
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding:16px max(2vw,14px) 6px}
 h1{margin:0;font-size:30px;line-height:1.05;font-weight:800;letter-spacing:.01em}
 h1 b{background:var(--y);color:#15191e;padding:0 6px;border-radius:6px;margin-left:2px}
-header p{margin:0;color:var(--sub);font-size:14px}
+header p{margin:0;color:var(--sub);font-size:14px;flex:1 1 300px}#lang{margin-left:auto;min-height:36px;font-size:14px;align-self:center}
+:root[lang=zh-Hans] body{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei","M PLUS Rounded 1c",system-ui,sans-serif}
+:root:not([lang=ja]) .tabs button{font-size:12px;padding:8px 0}
 .tasks{display:flex;flex-wrap:wrap;gap:8px;padding:8px max(2vw,14px) 12px}
 .tasks span{align-self:center;color:var(--sub);font-size:13px;margin-right:2px}
 .chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer;font-weight:700}
@@ -115,7 +117,7 @@ textarea{width:100%;height:90px;font:12px monospace;border:1.5px solid var(--lin
 </style>
 </head>
 <body>
-<header><h1>今日から<b>強化！</b></h1><p>ブロックで実験場をつくり、人形に走る・泳ぐ・蹴るを強化学習させよう</p></header>
+<header><h1>今日から<b>強化！</b></h1><p>ブロックで実験場をつくり、人形に走る・泳ぐ・蹴るを強化学習させよう</p><select id="lang" aria-label="Language / 言語 / 语言"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option></select></header>
 <div class="tasks" id="tasks"><span>課題をえらぶ</span></div>
 <main>
   <section>
@@ -206,7 +208,774 @@ textarea{width:100%;height:90px;font:12px monospace;border:1.5px solid var(--lin
   </aside>
 </main>
 <div class="toast" id="toast"></div>
-<div id="shot" role="dialog" aria-modal="true" aria-label="シェア画像"><div><img id="shotImg" alt="シェア用の画像"><p>画像を右クリック（スマホは長押し）で保存して、投稿に添付してください。</p><button class="btn" id="shotClose">閉じる</button></div></div>
+<div id="shot" role="dialog" aria-modal="true" aria-label="シェア画像"><div><img id="shotImg" alt="シェア用の画像"><p>画像を右クリック（スマホは長押し）で保存して、投稿に添付してください。</p><a class="btn" id="shotSave" download="train-today.png">画像を保存</a> <button class="btn" id="shotClose">閉じる</button></div></div>
+<script>
+// 今日から強化！ / Train Today! — 言語切り替え（日本語・English・简体中文）
+(function(){
+const D={en:{
+"画像を保存": "Save image",
+" #今日から強化": " #TrainToday",
+" ・ ": " · ",
+" ・ サポート": " · Support ",
+" ・ 学習は裏で進行中": " · training in background",
+" ・ 重力": " · Gravity ",
+" ／ ": " / ",
+"+1,000回": "+1,000 runs",
+"+10,000回": "+10,000 runs",
+"+100回": "+100 runs",
+"10倍": "10×",
+"1世代の個体数": "Population per generation",
+"1倍": "1×",
+"1回の長さ": "Run length",
+"1回の長さ（秒）": "Run length (seconds)",
+"2倍": "2×",
+"3倍": "3×",
+"4倍": "4×",
+"8倍": "8×",
+"AIの脳をリセットしました": "AI brain reset",
+"AIをリセット": "Reset AI",
+"AIコード": "AI code",
+"AIコードが壊れています": "This AI code is damaged",
+"AIコードの形式が違います": "Not a valid AI code",
+"AIコードを読み取れませんでした": "Couldn't read the AI code",
+"AIコード（KK1…）または招待リンクを貼り付け": "Paste an AI code (KK1…) or invite link",
+"AI選手": "AI Athletes",
+"LINEで送る": "Send on LINE",
+"Language / 言語 / 语言": "Language / 言語 / 语言",
+"Xでポスト": "Post on X",
+"Xで挑戦状": "Challenge on X",
+"{0}  {1}回学習": "{0}  {1} runs trained",
+"{0} ・ {1}回学習 ・ 筋力{2}{3}{4}": "{0} · {1} runs · Strength {2}{3}{4}",
+"{0}×{1}マス": "{0}×{1} tiles",
+"{0}の結果！ ": "{0} results! ",
+"{0}の重み": "Weight of {0}",
+"{0}の重み（数値）": "Weight of {0} (number)",
+"{0}マスを塗りました": "Filled {0} tiles",
+"{0}人が参戦しました！": "{0} joined!",
+"{0}人は登録済み": "{0} already registered",
+"{0}人分のコードをコピーしました": "Copied codes for {0} athletes",
+"{0}件は読み取れませんでした": "{0} couldn't be read",
+"{0}位": "#{0}",
+"{0}位 {1} {2}": "#{0} {1} {2}",
+"{0}（数値）": "{0} (number)",
+"×0（無効）": "×0 (off)",
+"① 環境": "① World",
+"① 環境タブで編集できます": "Edit the world in the ① World tab",
+"② 報酬": "② Rewards",
+"③ 学習": "③ Train",
+"③ 学習の「再生するAI」で選んでいるAI（最新／過去最高）が登録されます。選手はこのブラウザに自動で保存されます（60人まで）。": "The AI chosen in ③ Train → \"AI to show\" (latest / best ever) is registered. Athletes are saved automatically in this browser (up to 60).",
+"④ 選手": "④ Team",
+"④ 選手で出場選手を選ぶ": "Choose entrants in ④ Athletes",
+"④ 選手タブで出場する選手を選んでください": "Choose entrants in the ④ Athletes tab",
+"⑤ 大会": "⑤ Race",
+"「{0}」→「{1}」に名前を変えました": "Renamed \"{0}\" → \"{1}\"",
+"「{0}」から挑戦状が届きました！ ⑤ 大会で対戦できます": "\"{0}\" has challenged you! Race them in ⑤ Race",
+"「{0}」の実験場と報酬をセットしました": "Set up the world and rewards for \"{0}\"",
+"「{0}」はもう登録されています": "\"{0}\" is already registered",
+"「{0}」を作りました": "Created \"{0}\"",
+"「{0}」を削除しました": "Deleted \"{0}\"",
+"「{0}」を戻しました": "Restored \"{0}\"",
+"「{0}」を登録しました": "Registered \"{0}\"",
+"「{0}」を読み込みました。続きから学習できます": "Loaded \"{0}\". You can continue training it",
+"「今日から強化！」でAIに「{0}」を{1}回 学習させたら、最高スコア{2}点になった！ #今日から強化": "I trained an AI to \"{0}\" {1} times in \"Train Today!\" and it hit a best score of {2}! #TrainToday",
+"あと{0}回 学習します": "Training {0} more runs",
+"おもしろ": "Fun",
+"くるくる回転": "Spin",
+"ここに書き出したデータを貼り付け": "Paste exported data here",
+"このブラウザに保存しました": "Saved in this browser",
+"これから学習！": "Ready to train!",
+"これ以上は近づかなくてよい距離": "Close-enough distance",
+"これ以上戻せません": "Nothing more to undo",
+"ごほうびの条件（複数OK）": "Reward conditions (pick any)",
+"しない（何度でも狙う）": "No (keep scoring)",
+"しぼりこみ": "Filter",
+"すべて": "All",
+"する": "Yes",
+"つながった所": "connected area",
+"どこにも触れていない間、毎秒2点": "2 pts per second while touching nothing",
+"どちらでも": "Either",
+"どちらでも遠くへ": "Far, either way",
+"なぞった所": "where you drag",
+"の2": " 2",
+"ひざから上すべて": "Anything above the knees",
+"まだ出場選手がいません。": "No entrants yet.",
+"まだ選手がいません。③ 学習でAIを育てたら、名前をつけて「登録」を押してください。": "No athletes yet. Train an AI in ③ Train, then name it and press \"Register\".",
+"もう一度": "Again",
+"もう一度スタート": "Start again",
+"よーい": "Get set",
+"わたしのAI": "My AI",
+"を削除": " – delete",
+"を大会に出場させる": " – enter in races",
+"オリジナル": "Custom",
+"カメラ: ": "Camera: ",
+"カメラ: 追いかける": "Camera: Follow",
+"キック": "Kick",
+"ゲスト": "Guest",
+"コピーしました": "Copied",
+"コピーできませんでした。下の文章を選択してコピーしてください": "Couldn't copy. Please select the text and copy it",
+"ゴール": "Goal",
+"ゴールしたら終了": "End after a goal",
+"ゴールで得点、ボールがゴールに1m近づくと5点": "Bonus for a goal, 5 pts per meter the ball moves toward it",
+"ゴールに入れる": "Score a goal",
+"ゴールの得点": "Goal bonus",
+"サンドバッグ": "Sandbag",
+"サンドバッグだけ": "Sandbag only",
+"サンドバッグを揺らす": "Swing the sandbag",
+"シェアする": "Share",
+"シェア用の画像": "Image for sharing",
+"シェア画像": "Share image",
+"シェア画像をつくる": "Make share image",
+"シュート": "Shoot",
+"ジャンプ": "Jump",
+"スコア ": "Score ",
+"スタート": "Start",
+"ダンス": "Dance",
+"チェックした条件の点数×重みの合計が、1回の試行のスコアになります。重みをマイナスにすると「やってほしくないこと」になります。": "A run's score is the sum of each checked condition's points × weight. A negative weight turns it into something you don't want the AI to do.",
+"テキストを選択しました。コピーしてください": "Text selected. Please copy it",
+"データの形式が正しくありません": "The data format is invalid",
+"データの書き出し・読み込み": "Export / import data",
+"ドン！": "Go!",
+"バク転": "Backflip",
+"バンザイ": "Hands up",
+"パンチ": "Punch",
+"ブロックで実験場をつくって、人形に走る・泳ぐ・蹴るを強化学習させるゲーム「今日から強化！」 #今日から強化": "\"Train Today!\" — build a world from blocks and teach a ragdoll to run, swim and kick with reinforcement learning #TrainToday",
+"ブロックで実験場をつくり、人形に走る・泳ぐ・蹴るを強化学習させよう": "Build a world from blocks and teach a ragdoll to run, swim and kick with reinforcement learning",
+"ブロックを選んで画面をクリック／ドラッグ。右クリックで消せます（範囲・塗りつぶしでも使えます）。": "Pick a block, then click / drag on the screen. Right-click to erase (works with Area and Fill too).",
+"ヘディング": "Header",
+"ペン": "Pen",
+"ボール": "Ball",
+"ボールが右へ1m動くと10点": "10 pts per meter the ball moves right",
+"ボールが高く浮いている間、毎秒最大2点": "Up to 2 pts per second while the ball is up high",
+"ボールだけ": "Ball only",
+"ボールとサンドバッグ": "Ball and sandbag",
+"ボールやサンドバッグに1m近づくと5点": "5 pts per meter closer to a ball or sandbag",
+"ボールを前へ": "Move the ball",
+"ムーンウォーク": "Moonwalk",
+"リフティング": "Juggling",
+"ルール": "Rules",
+"レース中…": "Racing…",
+"一時停止": "Pause",
+"下の欄にコードを出しました。コピーしてください": "Codes are in the box below. Please copy them",
+"下の欄にリンクを出しました。コピーしてください": "The link is in the box below. Please copy it",
+"世代": "Generation",
+"世代 1": "Gen 1",
+"世代ごとの平均スコア": "Average score per generation",
+"世代の最高スコア": "Best score in generation",
+"両手": "Both hands",
+"両手が頭より上にある間、毎秒1点": "1 pt per second while both hands are above the head",
+"並び順": "Sort",
+"人形は右向き。ボールとサンドバッグは人形の「的」になり、ゴールはボールを入れる場所です。": "The ragdoll faces right. Balls and sandbags are its targets, and the goal is where the ball should go.",
+"今のAIを選手として登録": "Register the current AI as an athlete",
+"今日から": "Train ",
+"今日から強化！": "Train Today!",
+"位置について": "On your marks",
+"位置について…スタート！": "On your marks… Go!",
+"体が1回転するごとに5点": "5 pts per full body rotation",
+"体幹サポート": "Core support",
+"体幹サポートは上半身が倒れないよう支える補助です（初期値0＝補助なし）。上げると走りやすくなりますが、走り方は似てきます。スライダーの端を超える値は、右の数字欄に直接入力できます（例：筋力20倍、重力0倍、速さの上限100m/s）。極端すぎて物理が壊れた試行は −50点で打ち切られます。": "Core support helps keep the upper body from falling (default 0 = none). Higher values make running easier, but gaits start to look alike. You can type values beyond the slider range into the number box (e.g. strength 20×, gravity 0×, speed limit 100 m/s). Runs where the physics breaks are stopped at −50 pts.",
+"保存": "Save",
+"保存できませんでした（書き出しを使ってください）": "Couldn't save (please use Export)",
+"保存データがありません": "No saved data",
+"倍": "×",
+"停止中": "Stopped",
+"元に戻す": "Undo",
+"元のAIに戻しました": "Restored the previous AI",
+"元の位置から大きく動かすほど毎秒最大2点": "Up to 2 pts per second the further it moves from its start",
+"先に③ 学習でAIを学習させてください": "Train an AI in ③ Train first",
+"全体": "Whole",
+"全身": "Whole body",
+"全選手のコードをコピー（バックアップ）": "Copy all athlete codes (backup)",
+"公式ルール": "Official rules",
+"公式ルール：全員 筋力1・重力1・体幹サポートなしで競い、自己ベストが選手一覧に記録されます。無差別級：選手ごとの学習時の設定で走ります（記録は残りません）。": "Official rules: everyone races at strength 1, gravity 1, no core support, and personal bests are saved to the athlete list. Open class: each athlete uses its own training settings (no records kept).",
+"再生するAI": "AI to show",
+"再生速度": "Playback speed",
+"出場するAIを選んでください": "Choose the AIs to race",
+"出場できるのは6人までです": "Up to 6 athletes can race",
+"出場選手": "Entrants",
+"出場選手を最大6人まで同時に走らせて、タイムを競います。制限時間は120秒。ゴールできなかった選手は進んだ距離で順位が決まります。": "Race up to 6 athletes at once for the best time. Time limit is 120 seconds. Athletes who don't finish are ranked by distance.",
+"削除": "Delete",
+"前へ進む": "Move forward",
+"前回り（前転）": "Forward (front roll)",
+"動かす部位": "Body part",
+"古い順": "Oldest",
+"右へ": "Right",
+"右へ1m進むごとに10点": "10 pts per meter moved right",
+"各選手の「操作」→「挑戦状」でリンクを送れます。相手が開くと、その選手が相手の選手一覧に入ります。友だちのAIコードや招待リンクは下に貼ってください（1行に1人、何人でもOK）。通信は使わず、サーバーにも何も送りません。": "Send a link from each athlete's \"Actions\" → \"Challenge\". When a friend opens it, that athlete joins their list. Paste friends' AI codes or invite links below (one per line, as many as you like). Nothing is sent to any server.",
+"名前": "Name",
+"名前で探す": "Search by name",
+"名前を変える": "Rename",
+"名前順": "Name",
+"向き": "Direction",
+"四角くドラッグ": "drag a box",
+"回/秒": " runs/s",
+"回る向き": "Spin direction",
+"土": "Dirt",
+"基本": "Basics",
+"報酬の設定中（止めています）": "Editing rewards (paused)",
+"塗りつぶし": "Fill",
+"大きく力を使うと少し減点": "Small penalty for using lots of force",
+"大会": "Race",
+"大会に出場": "Enter in races",
+"大会に出場中": "Racing",
+"奥の足": "Back leg",
+"学習が終わりました（{0}回）": "Training finished ({0} runs)",
+"学習させる": "Train",
+"学習に読み込む": "Load for training",
+"学習を再開": "Resume training",
+"学習を始めると、ここにスコアの伸びが表示されます": "Your score progress will show here once training starts",
+"学習スタート": "Start training",
+"学習中の挑戦 ・ 世代{0} 個体{1}/{2}": "Training run · Gen {0} · Try {1}/{2}",
+"学習中の挑戦を実時間で": "live training runs",
+"学習中も環境を編集できます": "You can edit the world while training",
+"学習回数が多い順": "Most trained",
+"学習法：進化戦略（ES）。少しずつ違う脳をたくさん試し、スコアの高い方向へ脳を更新します。": "Method: Evolution Strategies (ES). It tries many slightly different brains and moves toward the higher-scoring ones.",
+"学習速度": "Speed",
+"実験場をつくる": "Build the world",
+"対象": "Target",
+"左へ": "Left",
+"左（後ろ）へ1m進むごとに10点": "10 pts per meter moved left (backward)",
+"平均スコア": "Avg score",
+"座る": "Sit",
+"強化！": "Today!",
+"後ろ回り（バク転）": "Backward (backflip)",
+"手": "Hands",
+"手が地面に着いていること": "Hands on the ground",
+"手前の足": "Front leg",
+"招待リンクのAIを読み取れませんでした": "Couldn't read the AI from the invite link",
+"招待リンクをコピーしました": "Invite link copied",
+"挑戦状をコピー": "Copy challenge",
+"操作": "Actions",
+"文章をコピー": "Copy text",
+"新しい名前": "New name",
+"新しい順": "Newest",
+"日本語": "日本語",
+"更地にする": "Clear world",
+"書き出してコピー": "Export & copy",
+"最低の速さ": "Minimum speed",
+"最後": "end",
+"最新のAI": "Latest AI",
+"最新のAIを再生": "Showing latest AI",
+"最高スコア": "Best score",
+"最高スコア {0}": "Best score {0}",
+"最高点が10cm上がるごとに1点": "1 pt per 10 cm of peak height",
+"条件": "Condition",
+"条件に合う選手がいません。": "No athletes match.",
+"水": "Water",
+"水泳": "Swim",
+"水泳 25m": "Swim 25m",
+"水泳25m": "Swim 25m",
+"水泳の記録順": "Best swim time",
+"氷": "Ice",
+"泳ぐ": "Swim",
+"消す": "Erase",
+"測る部位": "Body part measured",
+"潜水": "Dive",
+"点": "pts",
+"点がつき始める高さ": "Scoring starts at height",
+"点がつく時間": "Scoring time",
+"無差別級": "Open class",
+"片手でもよい": "One is enough",
+"片足だけで立っている間、毎秒1点": "1 pt per second while standing on one leg",
+"片足立ち": "Stand on one leg",
+"物理が壊れた！": "Physics broke!",
+"画像を右クリック（スマホは長押し）で保存して、投稿に添付してください。": "Right-click the image (long-press on phones) to save it, then attach it to your post.",
+"登録": "Register",
+"登録できませんでした": "Couldn't register",
+"登録は{0}人までです。いらない選手を消してください": "You can register up to {0}. Please delete some athletes",
+"白紙": "Blank",
+"的に近づく": "Approach target",
+"省エネ": "Save energy",
+"石": "Stone",
+"私のAI「{0}」に勝てる？ #今日から強化": "Can you beat my AI \"{0}\"? #TrainToday",
+"私のAI「{0}」に勝てる？ #今日から強化\n": "Can you beat my AI \"{0}\"? #TrainToday\n",
+"秒": "s",
+"種目：": "Event: ",
+"空中にいる": "Stay airborne",
+"立った姿勢": "Stand tall",
+"立つ足": "Standing leg",
+"筋力": "Strength",
+"简体中文": "简体中文",
+"範囲": "Area",
+"細かく設定": "Details",
+"細かく設定（変更あり）": "Details (changed)",
+"終了秒": "End second",
+"結果をXでポスト": "Post results on X",
+"編集モード": "Edit mode",
+"置き方": "Brush",
+"脚だけ": "Legs only",
+"脚で物を蹴った速さ 1m/s = 1点": "Kick speed with legs: 1 m/s = 1 pt",
+"腕だけ": "Arms only",
+"腕で物を叩いた速さ 1m/s = 1点": "Punch speed with arms: 1 m/s = 1 pt",
+"腰": "Hips",
+"自分の選手": "Mine",
+"自己ベスト：": "Personal best: ",
+"裏で全力学習＋最新AIを再生": "full speed + show latest AI",
+"複製": "Duplicate",
+"複製できませんでした": "Couldn't duplicate",
+"見かた": "View",
+"記録": "Time",
+"許容のずれ": "Tolerance",
+"試行をそのまま見る": "Watch every run",
+"試行回数": "Runs",
+"試走": "Test run",
+"試走中": "Running",
+"試走：{0}（{1}）": "Test run: {0} ({1})",
+"読み込み": "Load",
+"読み込みました": "Loaded",
+"読み込めませんでした": "Couldn't load",
+"課題をえらぶ": "Pick a task",
+"貼り付けたデータを読む": "Import pasted data",
+"貼り付けた選手を追加": "Add pasted athletes",
+"走る": "Run",
+"足が上なら何でも": "Any, as long as feet are up",
+"足が頭より高いほど毎秒最大1点": "Up to 1 pt per second the higher the feet are above the head",
+"足（低い方）": "Feet (lower one)",
+"転ばない": "Don't fall",
+"転んだら終了": "End on fall",
+"転倒": "Fell",
+"転倒とみなす部位": "Counts as a fall",
+"追いかける": "Follow",
+"逆立ち": "Handstand",
+"途中 ": "DNF ",
+"途中 {0}m": "DNF {0}m",
+"速さの上限": "Speed limit",
+"過去最高の個体": "Best ever",
+"過去最高の個体を再生": "Showing best-ever AI",
+"選手がいません": "No athletes",
+"選手の名前": "Athlete name",
+"選手の名前（16文字まで）": "Athlete name (up to 16 characters)",
+"選手を受け取る・送る（オンライン対戦）": "Send & receive athletes (online battles)",
+"選手一覧": "Athletes",
+"部門": "Event",
+"重み": "Weight",
+"重力": "Gravity",
+"閉じる": "Close",
+"開始秒": "Start second",
+"関節を激しく動かすほど毎秒最大1点": "Up to 1 pt per second for big joint movements",
+"陸上": "Run",
+"陸上 50m": "Run 50m",
+"陸上50m": "Run 50m",
+"陸上の記録順": "Best run time",
+"順位": "Rank",
+"頭": "Head",
+"頭が水の中にある間、毎秒1点": "1 pt per second while the head is underwater",
+"頭が水の外にある間、毎秒1点": "1 pt per second while the head is above water",
+"頭が目標の高さに近いほど毎秒最大1点": "Up to 1 pt per second the closer the head is to the target height",
+"頭だけ": "Head only",
+"頭でボールを打った速さ 1m/s = 1点": "Header speed: 1 m/s = 1 pt",
+"頭と胸": "Head and chest",
+"頭の目標の高さ": "Target head height",
+"頭の高さ": "Head height",
+"頭は高く、腰は低くした姿勢で毎秒1点": "1 pt per second with head high and hips low",
+"頭や胸が地面に着いたら −10点": "−10 pts if the head or chest touches the ground",
+"頭や胸が着いたら打ち切り": "Stop when head or chest touches down",
+"頭・胸・腰": "Head, chest and hips",
+"顔を水から出す": "Keep face above water",
+"高くジャンプ": "Jump high",
+"高く上へ": "Up high",
+"高速で学習": "Fast training",
+"（{0}/6人）": "({0}/6)",
+"（{0}人 ・ 出場 {1}/6）": "({0} · racing {1}/6)",
+"ゴール|race": "Finish",
+"世代 {0}": "Gen {0}"
+},
+zh:{
+"画像を保存": "保存图片",
+" #今日から強化": " #今天开始强化",
+" ・ ": " · ",
+" ・ サポート": " · 辅助",
+" ・ 学習は裏で進行中": " · 后台训练中",
+" ・ 重力": " · 重力",
+" ／ ": " / ",
+"+1,000回": "+1,000次",
+"+10,000回": "+10,000次",
+"+100回": "+100次",
+"10倍": "10倍",
+"1世代の個体数": "每代个体数",
+"1倍": "1倍",
+"1回の長さ": "每次时长",
+"1回の長さ（秒）": "每次时长（秒）",
+"2倍": "2倍",
+"3倍": "3倍",
+"4倍": "4倍",
+"8倍": "8倍",
+"AIの脳をリセットしました": "已重置AI大脑",
+"AIをリセット": "重置AI",
+"AIコード": "AI代码",
+"AIコードが壊れています": "AI代码已损坏",
+"AIコードの形式が違います": "AI代码格式不正确",
+"AIコードを読み取れませんでした": "无法读取AI代码",
+"AIコード（KK1…）または招待リンクを貼り付け": "粘贴AI代码（KK1…）或邀请链接",
+"AI選手": "AI选手",
+"LINEで送る": "用LINE发送",
+"Language / 言語 / 语言": "Language / 言語 / 语言",
+"Xでポスト": "发到X",
+"Xで挑戦状": "在X上发起挑战",
+"{0}  {1}回学習": "{0}  已训练{1}次",
+"{0} ・ {1}回学習 ・ 筋力{2}{3}{4}": "{0} · 训练{1}次 · 力量{2}{3}{4}",
+"{0}×{1}マス": "{0}×{1}格",
+"{0}の結果！ ": "{0}结果！",
+"{0}の重み": "{0}的权重",
+"{0}の重み（数値）": "{0}的权重（数值）",
+"{0}マスを塗りました": "已填充{0}格",
+"{0}人が参戦しました！": "{0}名选手加入了！",
+"{0}人は登録済み": "{0}名已登记",
+"{0}人分のコードをコピーしました": "已复制{0}名选手的代码",
+"{0}件は読み取れませんでした": "{0}条无法读取",
+"{0}位": "第{0}名",
+"{0}位 {1} {2}": "第{0}名 {1} {2}",
+"{0}（数値）": "{0}（数值）",
+"×0（無効）": "×0（无效）",
+"① 環境": "① 环境",
+"① 環境タブで編集できます": "请在① 环境标签中编辑",
+"② 報酬": "② 奖励",
+"③ 学習": "③ 训练",
+"③ 学習の「再生するAI」で選んでいるAI（最新／過去最高）が登録されます。選手はこのブラウザに自動で保存されます（60人まで）。": "将登记在③ 训练的“播放的AI”中选择的AI（最新／历史最佳）。选手会自动保存在此浏览器中（最多60名）。",
+"④ 選手": "④ 选手",
+"④ 選手で出場選手を選ぶ": "在④ 选手中选择参赛选手",
+"④ 選手タブで出場する選手を選んでください": "请在④ 选手标签中选择参赛选手",
+"⑤ 大会": "⑤ 比赛",
+"「{0}」→「{1}」に名前を変えました": "已将“{0}”改名为“{1}”",
+"「{0}」から挑戦状が届きました！ ⑤ 大会で対戦できます": "收到了“{0}”的挑战书！可在⑤ 比赛中对战",
+"「{0}」の実験場と報酬をセットしました": "已设置“{0}”的实验场和奖励",
+"「{0}」はもう登録されています": "“{0}”已经登记过了",
+"「{0}」を作りました": "已创建“{0}”",
+"「{0}」を削除しました": "已删除“{0}”",
+"「{0}」を戻しました": "已恢复“{0}”",
+"「{0}」を登録しました": "已登记“{0}”",
+"「{0}」を読み込みました。続きから学習できます": "已读取“{0}”，可以继续训练",
+"「今日から強化！」でAIに「{0}」を{1}回 学習させたら、最高スコア{2}点になった！ #今日から強化": "我在《今天开始强化！》里让AI练习“{0}”{1}次，最高得了{2}分！ #今天开始强化",
+"あと{0}回 学習します": "再训练{0}次",
+"おもしろ": "趣味",
+"くるくる回転": "转圈圈",
+"ここに書き出したデータを貼り付け": "在此粘贴导出的数据",
+"このブラウザに保存しました": "已保存到此浏览器",
+"これから学習！": "即将开始训练！",
+"これ以上は近づかなくてよい距離": "足够近的距离",
+"これ以上戻せません": "无法再撤销",
+"ごほうびの条件（複数OK）": "奖励条件（可多选）",
+"しない（何度でも狙う）": "否（可反复得分）",
+"しぼりこみ": "筛选",
+"すべて": "全部",
+"する": "是",
+"つながった所": "相连区域",
+"どこにも触れていない間、毎秒2点": "不接触任何东西时每秒2分",
+"どちらでも": "都可以",
+"どちらでも遠くへ": "任意方向远离",
+"なぞった所": "拖过的地方",
+"の2": "2",
+"ひざから上すべて": "膝盖以上全部",
+"まだ出場選手がいません。": "还没有参赛选手。",
+"まだ選手がいません。③ 学習でAIを育てたら、名前をつけて「登録」を押してください。": "还没有选手。在③ 训练中培养AI后，起个名字并点击“登记”。",
+"もう一度": "再来一次",
+"もう一度スタート": "再次开始",
+"よーい": "预备",
+"わたしのAI": "我的AI",
+"を削除": " – 删除",
+"を大会に出場させる": " – 参加比赛",
+"オリジナル": "原创",
+"カメラ: ": "镜头：",
+"カメラ: 追いかける": "镜头：跟随",
+"キック": "踢",
+"ゲスト": "客人",
+"コピーしました": "已复制",
+"コピーできませんでした。下の文章を選択してコピーしてください": "复制失败，请手动选择文字复制",
+"ゴール": "球门",
+"ゴールしたら終了": "进球后结束",
+"ゴールで得点、ボールがゴールに1m近づくと5点": "进球得分，球每靠近球门1米得5分",
+"ゴールに入れる": "射门得分",
+"ゴールの得点": "进球得分",
+"サンドバッグ": "沙袋",
+"サンドバッグだけ": "仅沙袋",
+"サンドバッグを揺らす": "摇晃沙袋",
+"シェアする": "分享",
+"シェア用の画像": "分享用图片",
+"シェア画像": "分享图片",
+"シェア画像をつくる": "生成分享图片",
+"シュート": "射门",
+"ジャンプ": "跳跃",
+"スコア ": "得分 ",
+"スタート": "起点",
+"ダンス": "跳舞",
+"チェックした条件の点数×重みの合計が、1回の試行のスコアになります。重みをマイナスにすると「やってほしくないこと」になります。": "每次尝试的得分＝所选条件的分数×权重之和。把权重设为负数，就变成“不希望它做的事”。",
+"テキストを選択しました。コピーしてください": "已选中文字，请复制",
+"データの形式が正しくありません": "数据格式不正确",
+"データの書き出し・読み込み": "导出／导入数据",
+"ドン！": "跑！",
+"バク転": "后空翻",
+"バンザイ": "举双手",
+"パンチ": "出拳",
+"ブロックで実験場をつくって、人形に走る・泳ぐ・蹴るを強化学習させるゲーム「今日から強化！」 #今日から強化": "《今天开始强化！》——用方块搭建实验场，用强化学习教人偶跑步、游泳、踢球 #今天开始强化",
+"ブロックで実験場をつくり、人形に走る・泳ぐ・蹴るを強化学習させよう": "用方块搭建实验场，用强化学习教人偶跑步、游泳、踢球",
+"ブロックを選んで画面をクリック／ドラッグ。右クリックで消せます（範囲・塗りつぶしでも使えます）。": "选择方块后在画面上点击／拖动。右键可删除（范围、填充也可用）。",
+"ヘディング": "头球",
+"ペン": "画笔",
+"ボール": "球",
+"ボールが右へ1m動くと10点": "球每向右移动1米得10分",
+"ボールが高く浮いている間、毎秒最大2点": "球在高处时每秒最多2分",
+"ボールだけ": "仅球",
+"ボールとサンドバッグ": "球和沙袋",
+"ボールやサンドバッグに1m近づくと5点": "每靠近球或沙袋1米得5分",
+"ボールを前へ": "把球往前送",
+"ムーンウォーク": "太空步",
+"リフティング": "颠球",
+"ルール": "规则",
+"レース中…": "比赛中…",
+"一時停止": "暂停",
+"下の欄にコードを出しました。コピーしてください": "代码已显示在下方，请复制",
+"下の欄にリンクを出しました。コピーしてください": "链接已显示在下方，请复制",
+"世代": "代数",
+"世代 1": "第1代",
+"世代ごとの平均スコア": "每代平均得分",
+"世代の最高スコア": "每代最高得分",
+"両手": "双手",
+"両手が頭より上にある間、毎秒1点": "双手高过头部时每秒1分",
+"並び順": "排序",
+"人形は右向き。ボールとサンドバッグは人形の「的」になり、ゴールはボールを入れる場所です。": "人偶面朝右。球和沙袋是人偶的“目标”，球门是把球踢进去的地方。",
+"今のAIを選手として登録": "将当前AI登记为选手",
+"今日から": "今天开始",
+"今日から強化！": "今天开始强化！",
+"位置について": "各就各位",
+"位置について…スタート！": "各就各位…开始！",
+"体が1回転するごとに5点": "身体每转一圈得5分",
+"体幹サポート": "躯干辅助",
+"体幹サポートは上半身が倒れないよう支える補助です（初期値0＝補助なし）。上げると走りやすくなりますが、走り方は似てきます。スライダーの端を超える値は、右の数字欄に直接入力できます（例：筋力20倍、重力0倍、速さの上限100m/s）。極端すぎて物理が壊れた試行は −50点で打ち切られます。": "躯干辅助会帮助上半身不倒下（初始值0＝无辅助）。调高后更容易跑，但跑法会变得相似。超出滑块范围的数值可以直接在右侧数字框输入（例：力量20倍、重力0倍、速度上限100m/s）。过于极端导致物理崩溃的尝试会以−50分结束。",
+"保存": "保存",
+"保存できませんでした（書き出しを使ってください）": "保存失败（请使用导出）",
+"保存データがありません": "没有保存的数据",
+"倍": "倍",
+"停止中": "已停止",
+"元に戻す": "撤销",
+"元のAIに戻しました": "已恢复原来的AI",
+"元の位置から大きく動かすほど毎秒最大2点": "离原位越远每秒最多2分",
+"先に③ 学習でAIを学習させてください": "请先在③ 训练中训练AI",
+"全体": "全景",
+"全身": "全身",
+"全選手のコードをコピー（バックアップ）": "复制所有选手代码（备份）",
+"公式ルール": "正式规则",
+"公式ルール：全員 筋力1・重力1・体幹サポートなしで競い、自己ベストが選手一覧に記録されます。無差別級：選手ごとの学習時の設定で走ります（記録は残りません）。": "正式规则：全员以力量1、重力1、无躯干辅助比赛，个人最佳成绩会记录在选手列表中。无差别级：按各选手训练时的设置比赛（不保留记录）。",
+"再生するAI": "播放的AI",
+"再生速度": "播放速度",
+"出場するAIを選んでください": "请选择参赛的AI",
+"出場できるのは6人までです": "最多6名选手参赛",
+"出場選手": "参赛选手",
+"出場選手を最大6人まで同時に走らせて、タイムを競います。制限時間は120秒。ゴールできなかった選手は進んだ距離で順位が決まります。": "最多6名选手同时比赛，比拼用时。限时120秒。未到终点的选手按前进距离排名。",
+"削除": "删除",
+"前へ進む": "向前进",
+"前回り（前転）": "向前（前滚翻）",
+"動かす部位": "活动部位",
+"古い順": "最早",
+"右へ": "向右",
+"右へ1m進むごとに10点": "每向右前进1米得10分",
+"各選手の「操作」→「挑戦状」でリンクを送れます。相手が開くと、その選手が相手の選手一覧に入ります。友だちのAIコードや招待リンクは下に貼ってください（1行に1人、何人でもOK）。通信は使わず、サーバーにも何も送りません。": "在各选手的“操作”→“挑战书”中可以发送链接。对方打开后，该选手会加入对方的选手列表。把朋友的AI代码或邀请链接粘贴到下方（每行一个，数量不限）。不联网，也不会向服务器发送任何内容。",
+"名前": "名字",
+"名前で探す": "按名字搜索",
+"名前を変える": "改名",
+"名前順": "名字",
+"向き": "方向",
+"四角くドラッグ": "拖出方框",
+"回/秒": "次/秒",
+"回る向き": "旋转方向",
+"土": "土",
+"基本": "基础",
+"報酬の設定中（止めています）": "设置奖励中（已暂停）",
+"塗りつぶし": "填充",
+"大きく力を使うと少し減点": "用力过大会少量扣分",
+"大会": "比赛",
+"大会に出場": "参加比赛",
+"大会に出場中": "参赛中",
+"奥の足": "后侧的脚",
+"学習が終わりました（{0}回）": "训练完成（{0}次）",
+"学習させる": "开始训练",
+"学習に読み込む": "载入训练",
+"学習を再開": "继续训练",
+"学習を始めると、ここにスコアの伸びが表示されます": "开始训练后，这里会显示得分变化",
+"学習スタート": "开始训练",
+"学習中の挑戦 ・ 世代{0} 個体{1}/{2}": "训练中的尝试 · 第{0}代 个体{1}/{2}",
+"学習中の挑戦を実時間で": "实时观看训练",
+"学習中も環境を編集できます": "训练中也可以编辑环境",
+"学習回数が多い順": "训练次数最多",
+"学習法：進化戦略（ES）。少しずつ違う脳をたくさん試し、スコアの高い方向へ脳を更新します。": "训练方法：进化策略（ES）。尝试许多略有不同的大脑，并向得分更高的方向更新。",
+"学習速度": "训练速度",
+"実験場をつくる": "搭建实验场",
+"対象": "对象",
+"左へ": "向左",
+"左（後ろ）へ1m進むごとに10点": "每向左（后）前进1米得10分",
+"平均スコア": "平均得分",
+"座る": "坐下",
+"強化！": "强化！",
+"後ろ回り（バク転）": "向后（后空翻）",
+"手": "手",
+"手が地面に着いていること": "手要着地",
+"手前の足": "前侧的脚",
+"招待リンクのAIを読み取れませんでした": "无法读取邀请链接中的AI",
+"招待リンクをコピーしました": "已复制邀请链接",
+"挑戦状をコピー": "复制挑战书",
+"操作": "操作",
+"文章をコピー": "复制文字",
+"新しい名前": "新名字",
+"新しい順": "最新",
+"日本語": "日本語",
+"更地にする": "清空场地",
+"書き出してコピー": "导出并复制",
+"最低の速さ": "最低速度",
+"最後": "最后",
+"最新のAI": "最新的AI",
+"最新のAIを再生": "正在播放最新的AI",
+"最高スコア": "最高得分",
+"最高スコア {0}": "最高得分 {0}",
+"最高点が10cm上がるごとに1点": "最高点每升高10厘米得1分",
+"条件": "条件",
+"条件に合う選手がいません。": "没有符合条件的选手。",
+"水": "水",
+"水泳": "游泳",
+"水泳 25m": "游泳 25m",
+"水泳25m": "游泳25m",
+"水泳の記録順": "游泳成绩",
+"氷": "冰",
+"泳ぐ": "游泳",
+"消す": "删除",
+"測る部位": "测量部位",
+"潜水": "潜水",
+"点": "分",
+"点がつき始める高さ": "开始得分的高度",
+"点がつく時間": "得分时间",
+"無差別級": "无差别级",
+"片手でもよい": "单手也行",
+"片足だけで立っている間、毎秒1点": "单脚站立时每秒1分",
+"片足立ち": "单脚站立",
+"物理が壊れた！": "物理崩溃了！",
+"画像を右クリック（スマホは長押し）で保存して、投稿に添付してください。": "右键点击图片（手机长按）保存，然后附加到帖子中。",
+"登録": "登记",
+"登録できませんでした": "登记失败",
+"登録は{0}人までです。いらない選手を消してください": "最多登记{0}名，请删除不需要的选手",
+"白紙": "空白",
+"的に近づく": "靠近目标",
+"省エネ": "节能",
+"石": "石头",
+"私のAI「{0}」に勝てる？ #今日から強化": "你能赢过我的AI“{0}”吗？ #今天开始强化",
+"私のAI「{0}」に勝てる？ #今日から強化\n": "你能赢过我的AI“{0}”吗？ #今天开始强化\n",
+"秒": "秒",
+"種目：": "项目：",
+"空中にいる": "待在空中",
+"立った姿勢": "站立姿势",
+"立つ足": "支撑脚",
+"筋力": "力量",
+"简体中文": "简体中文",
+"範囲": "范围",
+"細かく設定": "详细设置",
+"細かく設定（変更あり）": "详细设置（已修改）",
+"終了秒": "结束秒",
+"結果をXでポスト": "把结果发到X",
+"編集モード": "编辑模式",
+"置き方": "放置方式",
+"脚だけ": "仅腿",
+"脚で物を蹴った速さ 1m/s = 1点": "用腿踢物体的速度 1m/s = 1分",
+"腕だけ": "仅手臂",
+"腕で物を叩いた速さ 1m/s = 1点": "用手臂击打物体的速度 1m/s = 1分",
+"腰": "腰",
+"自分の選手": "我的选手",
+"自己ベスト：": "个人最佳：",
+"裏で全力学習＋最新AIを再生": "全速训练＋播放最新AI",
+"複製": "复制",
+"複製できませんでした": "复制失败",
+"見かた": "观看方式",
+"記録": "成绩",
+"許容のずれ": "允许误差",
+"試行をそのまま見る": "观看每次尝试",
+"試行回数": "尝试次数",
+"試走": "试跑",
+"試走中": "试跑中",
+"試走：{0}（{1}）": "试跑：{0}（{1}）",
+"読み込み": "读取",
+"読み込みました": "已读取",
+"読み込めませんでした": "读取失败",
+"課題をえらぶ": "选择课题",
+"貼り付けたデータを読む": "读取粘贴的数据",
+"貼り付けた選手を追加": "添加粘贴的选手",
+"走る": "跑步",
+"足が上なら何でも": "脚在上面就行",
+"足が頭より高いほど毎秒最大1点": "脚比头越高每秒最多1分",
+"足（低い方）": "脚（较低的一只）",
+"転ばない": "不摔倒",
+"転んだら終了": "摔倒即结束",
+"転倒": "摔倒",
+"転倒とみなす部位": "算作摔倒的部位",
+"追いかける": "跟随",
+"逆立ち": "倒立",
+"途中 ": "未完成 ",
+"途中 {0}m": "未完成 {0}m",
+"速さの上限": "速度上限",
+"過去最高の個体": "历史最佳个体",
+"過去最高の個体を再生": "正在播放历史最佳个体",
+"選手がいません": "没有选手",
+"選手の名前": "选手名字",
+"選手の名前（16文字まで）": "选手名字（最多16个字）",
+"選手を受け取る・送る（オンライン対戦）": "收发选手（在线对战）",
+"選手一覧": "选手列表",
+"部門": "项目",
+"重み": "权重",
+"重力": "重力",
+"閉じる": "关闭",
+"開始秒": "开始秒",
+"関節を激しく動かすほど毎秒最大1点": "关节动作越剧烈每秒最多1分",
+"陸上": "田径",
+"陸上 50m": "田径 50m",
+"陸上50m": "田径50m",
+"陸上の記録順": "田径成绩",
+"順位": "名次",
+"頭": "头",
+"頭が水の中にある間、毎秒1点": "头在水中时每秒1分",
+"頭が水の外にある間、毎秒1点": "头在水面上时每秒1分",
+"頭が目標の高さに近いほど毎秒最大1点": "头越接近目标高度每秒最多1分",
+"頭だけ": "仅头",
+"頭でボールを打った速さ 1m/s = 1点": "用头击球的速度 1m/s = 1分",
+"頭と胸": "头和胸",
+"頭の目標の高さ": "头部目标高度",
+"頭の高さ": "头的高度",
+"頭は高く、腰は低くした姿勢で毎秒1点": "头高腰低的姿势每秒1分",
+"頭や胸が地面に着いたら −10点": "头或胸着地扣10分",
+"頭や胸が着いたら打ち切り": "头或胸着地即结束",
+"頭・胸・腰": "头、胸、腰",
+"顔を水から出す": "把脸露出水面",
+"高くジャンプ": "跳得高",
+"高く上へ": "向高处",
+"高速で学習": "高速训练",
+"（{0}/6人）": "（{0}/6人）",
+"（{0}人 ・ 出場 {1}/6）": "（{0}人 · 参赛 {1}/6）",
+"ゴール|race": "终点",
+"世代 {0}": "第{0}代"
+}};
+const LANGS=['ja','en','zh'];let lang='';
+try{lang=new URLSearchParams(location.search).get('lang')||''}catch(e){}
+if(!LANGS.includes(lang)){try{lang=localStorage.getItem('kyoka_lang')||''}catch(e){}}
+if(!LANGS.includes(lang)){try{lang=sessionStorage.getItem('kyoka_lang')||''}catch(e){}}
+if(!LANGS.includes(lang)&&window.steam&&window.steam.lang){const m={japanese:'ja',english:'en',schinese:'zh',tchinese:'zh'};lang=m[window.steam.lang]||'en'}
+if(!LANGS.includes(lang)){const n=String(navigator.language||'ja').toLowerCase();lang=n.startsWith('ja')?'ja':n.startsWith('zh')?'zh':'en'}
+const dict=D[lang]||{},has=Object.prototype.hasOwnProperty;
+function _t(s,...a){if(typeof s!=='string')return s;let r=has.call(dict,s)?dict[s]:s.split('|')[0];
+  return a.length?r.replace(/\{(\d)\}/g,(m,i)=>a[i]!==undefined?String(a[i]):m):r}
+const ATTR=['placeholder','aria-label','title','alt'];
+function dom(root){ // 固定の文言（HTML）を翻訳。ユーザーが入力した文字は含まれない
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),list=[];while(w.nextNode())list.push(w.currentNode);
+  for(const n of list){const p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))continue;const k=n.nodeValue.trim();if(k&&has.call(dict,k))n.nodeValue=n.nodeValue.replace(k,dict[k])}
+  for(const e of root.querySelectorAll('*'))for(const a of ATTR){const v=e.getAttribute(a);if(v&&has.call(dict,v))e.setAttribute(a,dict[v])}}
+function boot(Lab){
+  document.documentElement.lang=lang==='zh'?'zh-Hans':lang;document.title=_t(document.title);
+  if(lang==='zh'&&/^https?:$/.test(location.protocol)){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;800&display=swap';document.head.append(l)}
+  if(lang==='ja')return;
+  const seen=new Set();
+  for(const r of Lab.REWARDS){r.name=_t(r.name);r.desc=_t(r.desc);for(const p of r.ps||[]){if(seen.has(p))continue;seen.add(p);p.label=_t(p.label);if(p.unit)p.unit=_t(p.unit);if(p.opts)p.opts=p.opts.map(o=>[o[0],_t(o[1])])}}
+  for(const k in Lab.PRESETS)Lab.PRESETS[k].name=_t(Lab.PRESETS[k].name);
+  for(const k of['land','swim'])Lab.RACE[k].name=_t(Lab.RACE[k].name);
+  dom(document.body)}
+function set(v){if(!LANGS.includes(v))return;try{localStorage.setItem('kyoka_lang',v)}catch(e){}try{sessionStorage.setItem('kyoka_lang',v)}catch(e){}
+  try{const u=new URL(location.href);if(u.searchParams.has('lang')){u.searchParams.set('lang',v);location.replace(u.href);return}}catch(e){}location.reload()}
+window._t=_t;
+window.I18N={lang,boot,set,t:_t,font:lang==='zh'?'"Noto Sans SC","PingFang SC","Microsoft YaHei","M PLUS Rounded 1c",sans-serif':'"M PLUS Rounded 1c",sans-serif'};
+})();
+
+</script>
 <script>
 // 今日から強化！ — 2D physics (Verlet + position-based joints) and evolution-strategy RL
 (function (root) {
@@ -738,10 +1507,12 @@ if (typeof module !== 'undefined') module.exports = API; else root.Lab = API;
 {
 const {TILE,GW,GH,T,PRESETS,REWARDS,Sim,Trainer,tileAt,NPARAM}=Lab;
 const $=id=>document.getElementById(id);
-const TOOLS=[{k:'dirt',n:'土',c:'#8b5a2b',t:T.DIRT},{k:'stone',n:'石',c:'#8d949b',t:T.STONE},{k:'ice',n:'氷',c:'#bfe9ff',t:T.ICE},{k:'water',n:'水',c:'#2f7fd8',t:T.WATER},
-  {k:'ball',n:'ボール',c:'#ffffff'},{k:'bag',n:'サンドバッグ',c:'#d6452b'},{k:'goal',n:'ゴール',c:'#e9edf1'},{k:'start',n:'スタート',c:'#ffc81e'},{k:'erase',n:'消す',c:'#8fd0f5'}];
+const ach=n=>{try{if(window.steam)window.steam.unlock(n)}catch(e){}}; // Steam版の実績（Web版では何もしない）
+I18N.boot(Lab);const FF=I18N.font;
+const TOOLS=[{k:'dirt',n:_t("土"),c:'#8b5a2b',t:T.DIRT},{k:'stone',n:_t("石"),c:'#8d949b',t:T.STONE},{k:'ice',n:_t("氷"),c:'#bfe9ff',t:T.ICE},{k:'water',n:_t("水"),c:'#2f7fd8',t:T.WATER},
+  {k:'ball',n:_t("ボール"),c:'#ffffff'},{k:'bag',n:_t("サンドバッグ"),c:'#d6452b'},{k:'goal',n:_t("ゴール"),c:'#e9edf1'},{k:'start',n:_t("スタート"),c:'#ffc81e'},{k:'erase',n:_t("消す"),c:'#8fd0f5'}];
 let race=null,world,cfg,trainer,demo,preview,tab='build',tool='dirt',running=false,target=Infinity,mode='watch',spd=1,who='mean',follow=true,task='run',undo=[],lastRate=0;
-const toastEl=$('toast');let tt;function toast(s,act,fn){toastEl.replaceChildren(document.createTextNode(s));if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{toastEl.classList.remove('on','act');fn()};toastEl.append(b)}
+const toastEl=$('toast');let tt;function toast(s,act,fn){toastEl.replaceChildren(document.createTextNode(_t(s)));if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{toastEl.classList.remove('on','act');fn()};toastEl.append(b)}
   toastEl.classList.toggle('act',!!act);toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on','act'),act?6000:2200)}
 
 // ---------- setup ----------
@@ -750,7 +1521,7 @@ function setTask(k,quiet){
   cfg={rewards:{...P.rewards},fallEnd:P.fallEnd,duration:P.duration,strength:P.strength??1,support:cfg?cfg.support??0:0,gravity:1,pop:+(cfg&&cfg.pop||32),rp:JSON.parse(JSON.stringify(P.rp||{})),win:{}};
   undo=[];newAI();syncUI();
   document.querySelectorAll('#tasks .chip').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
-  if(!quiet)toast(`「${P.name}」の実験場と報酬をセットしました`);
+  if(!quiet)toast(_t("「{0}」の実験場と報酬をセットしました",P.name));
 }
 function newAI(theta){trainer=new Trainer(world,cfg,theta);demo=new Sim(world,cfg);preview=new Sim(world,cfg);resetDemo();running=false;target=Infinity;updGo()}
 function resetDemo(){demo.params=Float32Array.from(who==='best'&&trainer.gen?trainer.bestParams:trainer.theta);demo.reset()}
@@ -766,12 +1537,12 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.data
 
 // rewards UI
 const pctl=p=>p.type==='sel'?`<div class="pr"><span>${p.label}</span><select data-p="${p.key}">${p.opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></div>`
-  :`<div class="pr"><span>${p.label}</span><input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.def}" data-p="${p.key}" aria-label="${p.label}"><input type="number" step="${p.step}" ${p.min>=0?'min="0"':''} data-p="${p.key}" aria-label="${p.label}（数値）"><i>${p.unit||''}</i></div>`;
+  :`<div class="pr"><span>${p.label}</span><input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.def}" data-p="${p.key}" aria-label="${p.label}"><input type="number" step="${p.step}" ${p.min>=0?'min="0"':''} data-p="${p.key}" aria-label="${_t('{0}（数値）',p.label)}"><i>${p.unit||''}</i></div>`;
 const rrow=r=>`<div class="rw" data-k="${r.k}"><label><input type="checkbox">${r.name}<span class="w"></span></label><small>${r.desc}</small>
-  <div class="ctl"><div class="pr"><span>重み</span><input type="range" class="wt" min="-3" max="3" step="0.1" value="1" aria-label="${r.name}の重み"><input type="number" class="wn" step="0.1" value="1" aria-label="${r.name}の重み（数値）"></div>
-  <details><summary>細かく設定</summary>${(r.ps||[]).map(pctl).join('')}
-  <div class="pr tm"><span>点がつく時間</span><input type="number" data-w="0" min="0" step="0.5" placeholder="0" aria-label="開始秒">〜<input type="number" data-w="1" min="0" step="0.5" placeholder="最後" aria-label="終了秒">秒</div></details></div></div>`;
-$('rlist').innerHTML='<h3>基本</h3>'+REWARDS.filter(r=>!r.fun).map(rrow).join('')+'<h3>おもしろ</h3>'+REWARDS.filter(r=>r.fun).map(rrow).join('');
+  <div class="ctl"><div class="pr"><span>${_t('重み')}</span><input type="range" class="wt" min="-3" max="3" step="0.1" value="1" aria-label="${_t('{0}の重み',r.name)}"><input type="number" class="wn" step="0.1" value="1" aria-label="${_t('{0}の重み（数値）',r.name)}"></div>
+  <details><summary>${_t('細かく設定')}</summary>${(r.ps||[]).map(pctl).join('')}
+  <div class="pr tm"><span>${_t('点がつく時間')}</span><input type="number" data-w="0" min="0" step="0.5" placeholder="0" aria-label="${_t('開始秒')}">〜<input type="number" data-w="1" min="0" step="0.5" placeholder="${_t('最後')}" aria-label="${_t('終了秒')}">${_t('秒')}</div></details></div></div>`;
+$('rlist').innerHTML='<h3>'+_t('基本')+'</h3>'+REWARDS.filter(r=>!r.fun).map(rrow).join('')+'<h3>'+_t('おもしろ')+'</h3>'+REWARDS.filter(r=>r.fun).map(rrow).join('');
 $('rlist').addEventListener('input',e=>{const el=e.target,row=el.closest('.rw');if(!row)return;const k=row.dataset.k,def=REWARDS.find(r=>r.k===k);
   if(el.dataset.p){const pd=def.ps.find(p=>p.key===el.dataset.p);if(el.value==='')return;cfg.rp=cfg.rp||{};(cfg.rp[k]=cfg.rp[k]||{})[pd.key]=pd.type==='sel'?el.value:num(el.value,pd.min>=0?0:-1e4,1e4,pd.def)}
   else if(el.dataset.w){cfg.win=cfg.win||{};const a=cfg.win[k]||['',''];a[+el.dataset.w]=el.value===''?'':Math.max(0,+el.value);if(a[0]===''&&a[1]==='')delete cfg.win[k];else cfg.win[k]=a}
@@ -791,44 +1562,44 @@ function syncUI(){
   document.querySelectorAll('.rw').forEach(row=>{const k=row.dataset.k,w=cfg.rewards[k],on=k in cfg.rewards;
     row.querySelector('[type=checkbox]').checked=on;row.classList.toggle('off',!on);
     if(on){const wt=row.querySelector('.wt'),wn=row.querySelector('.wn');if(wt!==act)wt.value=w;if(wn!==act)wn.value=w}
-    const lab=row.querySelector('.w');lab.textContent=on?(w?'×'+(+w).toFixed(1):'×0（無効）'):'';lab.classList.toggle('neg',on&&w<0);
+    const lab=row.querySelector('.w');lab.textContent=on?(w?'×'+(+w).toFixed(1):_t("×0（無効）")):'';lab.classList.toggle('neg',on&&w<0);
     let changed=false;const def=REWARDS.find(r=>r.k===k);
     row.querySelectorAll('[data-p]').forEach(el=>{const pd=def.ps.find(p=>p.key===el.dataset.p),v=P[k][pd.key];if(el!==act)el.value=v;if(String(v)!==String(pd.def))changed=true;
       if(el.type==='range')el.classList.toggle('over',+v>pd.max||+v<pd.min)});
     const wn=cfg.win&&cfg.win[k];row.querySelectorAll('[data-w]').forEach(el=>{const v=wn?wn[+el.dataset.w]:'';if(el!==act)el.value=v;if(v!=='')changed=true});
-    row.querySelector('summary').textContent=changed?'細かく設定（変更あり）':'細かく設定'});
+    row.querySelector('summary').textContent=changed?_t("細かく設定（変更あり）"):_t("細かく設定")});
   for(const [id,[key,def]] of Object.entries(GS)){const v=cfg[key]??def;if($(id)!==act)$(id).value=v;$(id).classList.toggle('over',v>+$(id).max||v<+$(id).min);if($(id+'N')!==act)$(id+'N').value=v}
   $('fallEnd').checked=cfg.fallEnd;$('pop').value=cfg.pop;
 }
 
 // learning controls
-function updGo(){const g=$('go');g.textContent=running?'一時停止':(trainer.episodes?'学習を再開':'学習スタート');g.classList.toggle('stop',running)}
-$('go').onclick=()=>{running=!running;if(running&&trainer.episodes>=target)target=Infinity;updGo();if(running&&tab==='build')toast('学習中も環境を編集できます')};
+function updGo(){const g=$('go');g.textContent=running?_t("一時停止"):(trainer.episodes?_t("学習を再開"):_t("学習スタート"));g.classList.toggle('stop',running)}
+$('go').onclick=()=>{running=!running;if(running&&trainer.episodes>=target)target=Infinity;updGo();if(running&&tab==='build')toast(_t("学習中も環境を編集できます"))};
 document.querySelectorAll('.btn.add').forEach(b=>b.onclick=()=>{const n=+b.dataset.n;target=(running&&target!==Infinity?target:trainer.episodes)+n;
-  if(n>=1000&&mode==='watch'){setMode('fast')}running=true;updGo();toast(`あと${n.toLocaleString()}回 学習します`)});
+  if(n>=1000&&mode==='watch'){setMode('fast')}running=true;updGo();toast(_t("あと{0}回 学習します",n.toLocaleString()))});
 function setMode(m){mode=m;document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));resetDemo()}
 $('mode').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
-$('camb').onclick=()=>{follow=!follow;$('camb').textContent='カメラ: '+(follow?'追いかける':'全体')};
-$('resetAI').onclick=()=>{newAI();toast('AIの脳をリセットしました')};
+$('camb').onclick=()=>{follow=!follow;$('camb').textContent=_t("カメラ: ")+(follow?_t("追いかける"):_t("全体"))};
+$('resetAI').onclick=()=>{newAI();toast(_t("AIの脳をリセットしました"))};
 
 // share
 const SHARE_URL=/\.github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://megoti.github.io/body-ai-lab/';
-function shareText(){const n=PRESETS[task]?PRESETS[task].name:'オリジナル',b=trainer.best>-Infinity?trainer.best.toFixed(1):'0';
-  return trainer.episodes?`「今日から強化！」でAIに「${n}」を${trainer.episodes.toLocaleString()}回 学習させたら、最高スコア${b}点になった！ #今日から強化`:`ブロックで実験場をつくって、人形に走る・泳ぐ・蹴るを強化学習させるゲーム「今日から強化！」 #今日から強化`}
+function shareText(){const n=PRESETS[task]?PRESETS[task].name:_t("オリジナル"),b=trainer.best>-Infinity?trainer.best.toFixed(1):'0';
+  return trainer.episodes?_t("「今日から強化！」でAIに「{0}」を{1}回 学習させたら、最高スコア{2}点になった！ #今日から強化",n,trainer.episodes.toLocaleString(),b):_t("ブロックで実験場をつくって、人形に走る・泳ぐ・蹴るを強化学習させるゲーム「今日から強化！」 #今日から強化")}
 function updShare(){const t=shareText();$('shText').textContent=t;$('shX').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(t)+'&url='+encodeURIComponent(SHARE_URL);
   $('shLine').href='https://social-plugins.line.me/lineit/share?url='+encodeURIComponent(SHARE_URL)+'&text='+encodeURIComponent(t)}
 $('shX').addEventListener('pointerdown',updShare);$('shLine').addEventListener('pointerdown',updShare);$('shX').addEventListener('focus',updShare);$('shLine').addEventListener('focus',updShare);
-$('shCopy').onclick=async()=>{updShare();try{await navigator.clipboard.writeText(shareText()+' '+SHARE_URL);toast('コピーしました')}catch(e){toast('コピーできませんでした。下の文章を選択してコピーしてください')}};
+$('shCopy').onclick=async()=>{updShare();try{await navigator.clipboard.writeText(shareText()+' '+SHARE_URL);toast(_t("コピーしました"))}catch(e){toast(_t("コピーできませんでした。下の文章を選択してコピーしてください"))}};
 $('shImg').onclick=()=>{
   const W=cv.width,H=cv.height,band=Math.round(H*.26),c=document.createElement('canvas');c.width=W;c.height=H+band;const g=c.getContext('2d');
   g.drawImage(cv,0,0);g.fillStyle='#15191e';g.fillRect(0,H,W,band);
-  const f=band*.34;g.font=`800 ${f}px "M PLUS Rounded 1c",sans-serif`;g.textBaseline='middle';g.textAlign='left';
-  g.fillStyle='#fff';g.fillText('今日から',band*.25,H+band*.5);const w1=g.measureText('今日から').width;
-  g.fillStyle='#ffc81e';g.fillRect(band*.25+w1+4,H+band*.5-f*.62,g.measureText('強化！').width+f*.3,f*1.24);g.fillStyle='#15191e';g.fillText('強化！',band*.25+w1+4+f*.15,H+band*.5);
-  const n=PRESETS[task]?PRESETS[task].name:'オリジナル';g.textAlign='right';g.fillStyle='#fff';g.font=`700 ${band*.2}px "M PLUS Rounded 1c",sans-serif`;
-  g.fillText(`${n}  ${trainer.episodes.toLocaleString()}回学習`,W-band*.25,H+band*.36);g.fillStyle='#ffc81e';
-  g.fillText(trainer.best>-Infinity?`最高スコア ${trainer.best.toFixed(1)}`:'これから学習！',W-band*.25,H+band*.66);
-  $('shotImg').src=c.toDataURL('image/png');$('shot').classList.add('on');$('shotClose').focus()};
+  const f=band*.34;g.font=`800 ${f}px ${FF}`;g.textBaseline='middle';g.textAlign='left';
+  g.fillStyle='#fff';g.fillText(_t("今日から"),band*.25,H+band*.5);const w1=g.measureText(_t("今日から")).width;
+  g.fillStyle='#ffc81e';g.fillRect(band*.25+w1+4,H+band*.5-f*.62,g.measureText(_t("強化！")).width+f*.3,f*1.24);g.fillStyle='#15191e';g.fillText(_t("強化！"),band*.25+w1+4+f*.15,H+band*.5);
+  const n=PRESETS[task]?PRESETS[task].name:_t("オリジナル");g.textAlign='right';g.fillStyle='#fff';g.font=`700 ${band*.2}px ${FF}`;
+  g.fillText(_t("{0}  {1}回学習",n,trainer.episodes.toLocaleString()),W-band*.25,H+band*.36);g.fillStyle='#ffc81e';
+  g.fillText(trainer.best>-Infinity?_t("最高スコア {0}",trainer.best.toFixed(1)):_t("これから学習！"),W-band*.25,H+band*.66);
+  $('shotImg').src=$('shotSave').href=c.toDataURL('image/png');$('shot').classList.add('on');$('shotClose').focus()};
 $('shotClose').onclick=()=>$('shot').classList.remove('on');$('shot').onclick=e=>{if(e.target.id==='shot')$('shot').classList.remove('on')};
 addEventListener('keydown',e=>{if(e.key==='Escape')$('shot').classList.remove('on')});
 
@@ -859,16 +1630,16 @@ function unpack(s){if(typeof s!=='string'||s.length>3e6)throw 0;const d=sanitize
   task=d.task;world={grid:d.grid,objects:d.objects};cfg=d.cfg;newAI(d.theta);
   Object.assign(trainer,{best:d.best,episodes:d.episodes,gen:d.gen,history:d.history});trainer.bestParams=d.bestParams;
   resetDemo();syncUI();document.querySelectorAll('#tasks .chip').forEach(b=>b.classList.toggle('on',b.dataset.k===task))}
-$('save').onclick=()=>{try{localStorage.setItem('bodyAiLab',pack());toast('このブラウザに保存しました')}catch(e){toast('保存できませんでした（書き出しを使ってください）')}};
-$('load').onclick=()=>{try{const s=localStorage.getItem('bodyAiLab');if(!s)return toast('保存データがありません');unpack(s);toast('読み込みました')}catch(e){toast('読み込めませんでした')}};
-$('exp').onclick=async()=>{const s=pack();$('io').value=s;try{await navigator.clipboard.writeText(s);toast('コピーしました')}catch(e){$('io').select();toast('テキストを選択しました。コピーしてください')}};
-$('imp').onclick=()=>{try{unpack($('io').value.trim());toast('読み込みました')}catch(e){toast('データの形式が正しくありません')}};
+$('save').onclick=()=>{try{localStorage.setItem('bodyAiLab',pack());toast(_t("このブラウザに保存しました"))}catch(e){toast(_t("保存できませんでした（書き出しを使ってください）"))}};
+$('load').onclick=()=>{try{const s=localStorage.getItem('bodyAiLab');if(!s)return toast(_t("保存データがありません"));unpack(s);toast(_t("読み込みました"))}catch(e){toast(_t("読み込めませんでした"))}};
+$('exp').onclick=async()=>{const s=pack();$('io').value=s;try{await navigator.clipboard.writeText(s);toast(_t("コピーしました"))}catch(e){$('io').select();toast(_t("テキストを選択しました。コピーしてください"))}};
+$('imp').onclick=()=>{try{unpack($('io').value.trim());toast(_t("読み込みました"))}catch(e){toast(_t("データの形式が正しくありません"))}};
 
 // ---------- editor ----------
 const cv=$('cv'),ctx=cv.getContext('2d');let cam={s:1,ox:0,oy:0},hover=null,painting=0;
 function toWorld(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*devicePixelRatio/cam.s+cam.ox,y:(cv.height-(e.clientY-r.top)*devicePixelRatio)/cam.s+cam.oy}}
 function snapshot(){undo.push({grid:world.grid.slice(),objects:world.objects.map(o=>({...o}))});if(undo.length>50)undo.shift()}
-$('undo').onclick=()=>{const u=undo.pop();if(!u)return toast('これ以上戻せません');world.grid.set(u.grid);world.objects=u.objects;worldChanged()};
+$('undo').onclick=()=>{const u=undo.pop();if(!u)return toast(_t("これ以上戻せません"));world.grid.set(u.grid);world.objects=u.objects;worldChanged()};
 $('clearW').onclick=()=>{snapshot();const st=world.objects.find(o=>o.type==='start');world.grid.fill(0);for(let x=0;x<GW;x++){world.grid[x]=T.STONE;world.grid[GW+x]=T.DIRT}
   world.objects=[{type:'start',x:st?st.x:3,y:1}];worldChanged()};
 function apply(p,erase){
@@ -899,9 +1670,9 @@ function flood(p,erase){
   const t=TOOLS.find(t=>t.k===(erase?'erase':tool)),nt=t.k==='erase'?0:t.t,{tx,ty}=tileOf(p),g=world.grid,from=g[ty*GW+tx];if(from===nt)return;
   const st=[ty*GW+tx];g[st[0]]=nt;let n=0;
   while(st.length){const i=st.pop(),x=i%GW,y=(i-x)/GW;n++;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X2=x+dx,Y2=y+dy;if(X2<0||X2>=GW||Y2<0||Y2>=GH)continue;const j=Y2*GW+X2;if(g[j]===from){g[j]=nt;st.push(j)}}}
-  worldChanged();toast(`${n}マスを塗りました`);
+  worldChanged();toast(_t("{0}マスを塗りました",n));
 }
-cv.addEventListener('pointerdown',e=>{if(tab!=='build'){if(tab==='learn'||tab==='reward')toast('① 環境タブで編集できます');return}
+cv.addEventListener('pointerdown',e=>{if(tab!=='build'){if(tab==='learn'||tab==='reward')toast(_t("① 環境タブで編集できます"));return}
   const p=toWorld(e),erase=e.button===2;snapshot();
   if(brush!=='pen'&&isTileTool(erase)){if(brush==='fill')return flood(p,erase);rectA=rectB=tileOf(p);rectErase=erase;cv.setPointerCapture(e.pointerId);return}
   painting=1;cv.setPointerCapture(e.pointerId);apply(p,erase)});
@@ -955,7 +1726,7 @@ function drawObjs(sim,edit){
   for(const o of VW.objects)if(o.type==='goal'){const x0=X(o.x),x1=X(o.x+1.2),y0=Y(o.y),y1=Y(o.y+1.6);
     ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;ctx.beginPath();for(let k=1;k<6;k++){ctx.moveTo(x0+(x1-x0)*k/6,y1);ctx.lineTo(x0+(x1-x0)*k/6,y0)}for(let k=1;k<8;k++){ctx.moveTo(x0,y1+(y0-y1)*k/8);ctx.lineTo(x1,y1+(y0-y1)*k/8)}ctx.stroke();
     ctx.strokeStyle='#fff';ctx.lineWidth=.07*s;ctx.lineCap='square';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0,y1);ctx.lineTo(x1,y1);ctx.lineTo(x1,y0);ctx.stroke();
-    if(sim&&sim.scored){ctx.fillStyle='#fff';ctx.font=`800 ${.45*s}px "M PLUS Rounded 1c"`;ctx.textAlign='center';ctx.fillText('GOAL!',(x0+x1)/2,y1-.2*s)}}
+    if(sim&&sim.scored){ctx.fillStyle='#fff';ctx.font=`800 ${.45*s}px ${FF}`;ctx.textAlign='center';ctx.fillText('GOAL!',(x0+x1)/2,y1-.2*s)}}
   else if(o.type==='start'&&edit){const x=X(o.x),y=Y(o.y);ctx.strokeStyle='#1d2228';ctx.lineWidth=.04*s;ctx.beginPath();ctx.moveTo(x-.35*s,y);ctx.lineTo(x-.35*s,y-.9*s);ctx.stroke();
     ctx.fillStyle='#ff5233';ctx.beginPath();ctx.moveTo(x-.35*s,y-.9*s);ctx.lineTo(x+.05*s,y-.78*s);ctx.lineTo(x-.35*s,y-.64*s);ctx.fill()}
   const objs=sim?sim.objs:VW.objects.filter(o=>o.type==='ball'||o.type==='bag').map(o=>({bag:o.type==='bag',x:o.x,y:o.y,ax:o.x,ay:o.y,r:o.type==='bag'?.3:.2,ang:0,hit:0}));
@@ -972,16 +1743,16 @@ function drawScene(sim,edit,time){
   const gr=ctx.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#6ec1f0');gr.addColorStop(1,'#d8f1ff');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
   ctx.fillStyle='rgba(255,255,255,.7)';for(let k=0;k<5;k++){const cx=X((k*7.3+2)%30),cy=Y(9.5+(k%3)*.7);ctx.beginPath();ctx.ellipse(cx,cy,1.1*cam.s,.35*cam.s,0,0,7);ctx.ellipse(cx+.6*cam.s,cy-.15*cam.s,.7*cam.s,.3*cam.s,0,0,7);ctx.fill()}
   drawTiles(edit);
-  if(!edit){ctx.fillStyle='rgba(21,25,30,.55)';ctx.font=`700 ${Math.max(11,.28*cam.s)}px "M PLUS Rounded 1c"`;ctx.textAlign='center';
+  if(!edit){ctx.fillStyle='rgba(21,25,30,.55)';ctx.font=`700 ${Math.max(11,.28*cam.s)}px ${FF}`;ctx.textAlign='center';
     for(let m=5;m<30;m+=5){const x=sim.sx+m;if(x>GW*TILE)break;ctx.fillRect(X(x)-1,Y(sim.sy)-.25*cam.s,2,.25*cam.s);ctx.fillText(m+'m',X(x),Y(sim.sy)-.32*cam.s)}}
   drawObjs(edit?null:sim,edit);
   if(!edit&&C.rewards.upright){const hy=Y(sim.sy+.03+Lab.resolveParams(C).upright.h);ctx.save();ctx.setLineDash([8,6]);ctx.strokeStyle='rgba(255,82,51,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,hy);ctx.lineTo(cv.width,hy);ctx.stroke();
-    ctx.fillStyle='rgba(212,58,28,.95)';ctx.font=`700 ${Math.max(11,.24*cam.s)}px "M PLUS Rounded 1c"`;ctx.textAlign='right';ctx.fillText('頭の目標の高さ',cv.width-12,hy-6);ctx.restore()}
+    ctx.fillStyle='rgba(212,58,28,.95)';ctx.font=`700 ${Math.max(11,.24*cam.s)}px ${FF}`;ctx.textAlign='right';ctx.fillText(_t("頭の目標の高さ"),cv.width-12,hy-6);ctx.restore()}
   drawBody(sim);drawWater(time);
   if(rectA){const x0=Math.min(rectA.tx,rectB.tx),x1=Math.max(rectA.tx,rectB.tx)+1,y0=Math.min(rectA.ty,rectB.ty),y1=Math.max(rectA.ty,rectB.ty)+1;
     ctx.fillStyle=rectErase||tool==='erase'?'rgba(255,82,51,.25)':'rgba(255,255,255,.35)';ctx.fillRect(X(x0*TILE),Y(y1*TILE),(x1-x0)*TILE*cam.s,(y1-y0)*TILE*cam.s);
     ctx.strokeStyle='#15191e';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(X(x0*TILE),Y(y1*TILE),(x1-x0)*TILE*cam.s,(y1-y0)*TILE*cam.s);ctx.setLineDash([]);
-    ctx.fillStyle='#15191e';ctx.font=`700 ${14*devicePixelRatio}px "M PLUS Rounded 1c"`;ctx.textAlign='left';ctx.fillText(`${x1-x0}×${y1-y0}マス`,X(x0*TILE),Y(y1*TILE)-6)}
+    ctx.fillStyle='#15191e';ctx.font=`700 ${14*devicePixelRatio}px ${FF}`;ctx.textAlign='left';ctx.fillText(_t("{0}×{1}マス",x1-x0,y1-y0),X(x0*TILE),Y(y1*TILE)-6)}
   else if(edit&&hover){const tx=Math.floor(hover.x/TILE),ty=Math.floor(hover.y/TILE);ctx.strokeStyle='#15191e';ctx.lineWidth=2;ctx.strokeRect(X(tx*TILE),Y((ty+1)*TILE),TILE*cam.s,TILE*cam.s)}
 }
 
@@ -990,11 +1761,11 @@ const ch=$('chart'),cx2=ch.getContext('2d');
 function resizeChart(){const r=ch.getBoundingClientRect(),d=devicePixelRatio||1;ch.width=Math.round(r.width*d);ch.height=Math.round(r.height*d);drawChart()}
 function drawChart(){
   const W=ch.width,H=ch.height,d=devicePixelRatio||1,h=trainer?trainer.history:[];cx2.clearRect(0,0,W,H);
-  const ink=getComputedStyle(document.body).color;cx2.font=`${12*d}px "M PLUS Rounded 1c"`;cx2.fillStyle=ink;cx2.globalAlpha=.6;
-  if(h.length<2){cx2.textAlign='center';cx2.fillText('学習を始めると、ここにスコアの伸びが表示されます',W/2,H/2);cx2.globalAlpha=1;return}
+  const ink=getComputedStyle(document.body).color;cx2.font=`${12*d}px ${FF}`;cx2.fillStyle=ink;cx2.globalAlpha=.6;
+  if(h.length<2){cx2.textAlign='center';cx2.fillText(_t("学習を始めると、ここにスコアの伸びが表示されます"),W/2,H/2);cx2.globalAlpha=1;return}
   let lo=Infinity,hi=-Infinity;for(const [a,b] of h){lo=Math.min(lo,a);hi=Math.max(hi,b)}if(hi-lo<1)hi=lo+1;
   const L=44*d,R=10*d,Tp=10*d,B=22*d,px=i=>L+(W-L-R)*i/(h.length-1),py=v=>Tp+(H-Tp-B)*(1-(v-lo)/(hi-lo));
-  cx2.textAlign='right';cx2.fillText(hi.toFixed(0),L-6*d,Tp+8*d);cx2.fillText(lo.toFixed(0),L-6*d,H-B);cx2.textAlign='left';cx2.fillText('世代 1',L,H-5*d);cx2.textAlign='right';cx2.fillText('世代 '+h.length,W-R,H-5*d);
+  cx2.textAlign='right';cx2.fillText(hi.toFixed(0),L-6*d,Tp+8*d);cx2.fillText(lo.toFixed(0),L-6*d,H-B);cx2.textAlign='left';cx2.fillText(_t("世代 1"),L,H-5*d);cx2.textAlign='right';cx2.fillText(_t("世代 {0}",h.length),W-R,H-5*d);
   cx2.globalAlpha=1;cx2.strokeStyle='rgba(128,128,128,.25)';cx2.lineWidth=d;cx2.beginPath();cx2.moveTo(L,py(lo));cx2.lineTo(W-R,py(lo));cx2.moveTo(L,py(hi));cx2.lineTo(W-R,py(hi));cx2.stroke();
   const line=(k,c,w)=>{cx2.strokeStyle=c;cx2.lineWidth=w*d;cx2.lineJoin='round';cx2.beginPath();const st=Math.max(1,Math.floor(h.length/(W/d)));for(let i=0;i<h.length;i+=st)i?cx2.lineTo(px(i),py(h[i][k])):cx2.moveTo(px(i),py(h[i][k]));cx2.stroke()};
   line(1,'#9aa4ae',1.5);line(0,'#ff5233',2.5);
@@ -1006,14 +1777,14 @@ let roster=[],nextId=1,openId=0,editId=0,teamSim=null,teamAI=null;
 const MAXR=60,el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
 const recOf=v=>v&&typeof v==='object'?(v.t!=null?{t:num(v.t,0,1e4,0)}:v.d!=null?{d:num(v.d,-1e4,1e4,0)}:null):null;
 const recKey=v=>!v?1e9:v.t!=null?v.t:1e6-v.d;
-const recTxt=v=>v.t!=null?v.t.toFixed(2)+'秒':'途中 '+Math.max(0,v.d).toFixed(1)+'m';
+const recTxt=v=>v.t!=null?v.t.toFixed(2)+_t("秒"):_t("途中 ")+Math.max(0,v.d).toFixed(1)+'m';
 function saveRoster(){try{localStorage.setItem('kyoka_roster',JSON.stringify(roster.map(r=>({code:r.code,guest:r.guest,sel:r.sel,date:r.date,rec:r.rec}))))}catch(e){}}
 function loadRoster(){try{const a=JSON.parse(localStorage.getItem('kyoka_roster')||'[]');if(Array.isArray(a))for(const o of a.slice(0,MAXR)){try{
   const r=addAI(o&&o.code,!!o.guest,o.sel!==false,true);if(r){r.date=num(o.date,0,1e14,0);const rc=o.rec&&typeof o.rec==='object'?o.rec:{};r.rec={land:recOf(rc.land),swim:recOf(rc.swim)}}}catch(e){}}}catch(e){}}
 function addAI(code,guest,sel=true,quiet){
   const a=decodeAI(code);code=encodeAI(a);
-  if(roster.some(r=>r.code===code)){if(!quiet)toast(`「${a.name}」はもう登録されています`);return null}
-  if(roster.length>=MAXR)throw new Error(`登録は${MAXR}人までです。いらない選手を消してください`);
+  if(roster.some(r=>r.code===code)){if(!quiet)toast(_t("「{0}」はもう登録されています",a.name));return null}
+  if(roster.length>=MAXR)throw Object.assign(new Error(_t("登録は{0}人までです。いらない選手を消してください",MAXR)),{full:1});
   const r={...a,code,guest,id:nextId++,date:Date.now(),rec:{land:null,swim:null},sel:sel&&roster.filter(x=>x.sel).length<6};roster.push(r);if(!quiet)rosterChanged();return r}
 function rosterChanged(){saveRoster();renderRoster();prepRace()}
 const inviteURL=r=>SHARE_URL+'#ai='+r.code,taskName=k=>(PRESETS[k]||{name:'?'}).name;
@@ -1021,45 +1792,45 @@ function renderRoster(){
   const box=$('roster'),q=$('tq').value.trim().toLowerCase(),f=$('tf').value,so=$('ts').value,nsel=roster.filter(r=>r.sel).length;
   // しぼりこみの種目リストを更新
   const tf=$('tf'),have=[...new Set(roster.map(r=>r.task))];[...tf.querySelectorAll('[data-task]')].forEach(o=>{if(!have.includes(o.value.slice(2))){if(o.selected)tf.value='all';o.remove()}});
-  for(const k of have)if(!tf.querySelector(`[value="t:${k}"]`)){const o=el('option',null,'種目：'+taskName(k));o.value='t:'+k;o.dataset.task=1;tf.append(o)}
-  $('tcount').textContent=`（${roster.length}人 ・ 出場 ${nsel}/6）`;$('rcount').textContent=`（${nsel}/6人）`;
-  const ent=$('entrants');ent.replaceChildren(...roster.filter(r=>r.sel).map(r=>el('span',null,r.name)));if(!nsel)ent.append(el('p','hint','まだ出場選手がいません。'));
-  if(!roster.length){box.replaceChildren(el('div','empty','まだ選手がいません。③ 学習でAIを育てたら、名前をつけて「登録」を押してください。'));return}
+  for(const k of have)if(!tf.querySelector(`[value="t:${k}"]`)){const o=el('option',null,_t("種目：")+taskName(k));o.value='t:'+k;o.dataset.task=1;tf.append(o)}
+  $('tcount').textContent=_t("（{0}人 ・ 出場 {1}/6）",roster.length,nsel);$('rcount').textContent=_t("（{0}/6人）",nsel);
+  const ent=$('entrants');ent.replaceChildren(...roster.filter(r=>r.sel).map(r=>el('span',null,r.name)));if(!nsel)ent.append(el('p','hint',_t("まだ出場選手がいません。")));
+  if(!roster.length){box.replaceChildren(el('div','empty',_t("まだ選手がいません。③ 学習でAIを育てたら、名前をつけて「登録」を押してください。")));return}
   let list=roster.filter(r=>(!q||r.name.toLowerCase().includes(q))&&(f==='all'||f==='sel'&&r.sel||f==='mine'&&!r.guest||f==='guest'&&r.guest||f==='t:'+r.task));
   const cmp={new:(a,b)=>b.id-a.id,old:(a,b)=>a.id-b.id,name:(a,b)=>a.name.localeCompare(b.name,'ja'),ep:(a,b)=>b.episodes-a.episodes,land:(a,b)=>recKey(a.rec.land)-recKey(b.rec.land),swim:(a,b)=>recKey(a.rec.swim)-recKey(b.rec.swim)}[so]||((a,b)=>b.id-a.id);
   list=list.slice().sort(cmp);
-  box.replaceChildren();if(!list.length)box.append(el('div','empty','条件に合う選手がいません。'));
+  box.replaceChildren();if(!list.length)box.append(el('div','empty',_t("条件に合う選手がいません。")));
   for(const r of list){const row=el('div','ro'+(r.id===openId?' open':''));
-    const cb=el('input');cb.type='checkbox';cb.checked=r.sel;cb.setAttribute('aria-label',r.name+'を大会に出場させる');cb.title='大会に出場';
-    cb.onchange=()=>{if(cb.checked&&roster.filter(x=>x.sel).length>=6){cb.checked=false;return toast('出場できるのは6人までです')}r.sel=cb.checked;rosterChanged()};
+    const cb=el('input');cb.type='checkbox';cb.checked=r.sel;cb.setAttribute('aria-label',r.name+_t("を大会に出場させる"));cb.title=_t("大会に出場");
+    cb.onchange=()=>{if(cb.checked&&roster.filter(x=>x.sel).length>=6){cb.checked=false;return toast(_t("出場できるのは6人までです"))}r.sel=cb.checked;rosterChanged()};
     const ri=el('div','ri');
-    if(r.id===editId){const inp=el('input','rn');inp.value=r.name;inp.maxLength=16;inp.setAttribute('aria-label','新しい名前');let done=false;
-      const fin=ok=>{if(done)return;done=true;editId=0;if(ok){const n=cleanName(inp.value);if(n!==r.name){const old=r.name;r.name=n;r.code=encodeAI(r);toast(`「${old}」→「${n}」に名前を変えました`);if(teamAI===r)teamAI=r}}rosterChanged()};
+    if(r.id===editId){const inp=el('input','rn');inp.value=r.name;inp.maxLength=16;inp.setAttribute('aria-label',_t("新しい名前"));let done=false;
+      const fin=ok=>{if(done)return;done=true;editId=0;if(ok){const n=cleanName(inp.value);if(n!==r.name){const old=r.name;r.name=n;r.code=encodeAI(r);toast(_t("「{0}」→「{1}」に名前を変えました",old,n));if(teamAI===r)teamAI=r}}rosterChanged()};
       inp.onkeydown=e=>{if(e.key==='Enter')fin(true);else if(e.key==='Escape')fin(false)};inp.onblur=()=>fin(true);ri.append(inp);setTimeout(()=>{inp.focus();inp.select()})}
-    else{const b=el('b',null,r.name);if(r.guest)b.append(el('span','tag','ゲスト'));ri.append(b)}
-    ri.append(el('small',null,`${taskName(r.task)} ・ ${r.episodes.toLocaleString()}回学習 ・ 筋力${+r.strength.toFixed(1)}${r.support>0?' ・ サポート'+(+r.support.toFixed(1)):''}${r.gravity!==1?' ・ 重力'+(+r.gravity.toFixed(1)):''}`));
-    const recs=[['land','陸上'],['swim','水泳']].filter(([k])=>r.rec[k]).map(([k,n])=>n+' '+recTxt(r.rec[k]));if(recs.length)ri.append(el('small','rec','自己ベスト：'+recs.join(' ／ ')));
-    const tr=el('button',null,teamAI===r?'試走中':'試走');tr.onclick=()=>tryRun(r);
-    const mo=el('button','more','操作');mo.setAttribute('aria-expanded',r.id===openId);mo.onclick=()=>{openId=openId===r.id?0:r.id;renderRoster()};
+    else{const b=el('b',null,r.name);if(r.guest)b.append(el('span','tag',_t("ゲスト")));ri.append(b)}
+    ri.append(el('small',null,_t("{0} ・ {1}回学習 ・ 筋力{2}{3}{4}",taskName(r.task),r.episodes.toLocaleString(),+r.strength.toFixed(1),r.support>0?_t(" ・ サポート")+(+r.support.toFixed(1)):'',r.gravity!==1?_t(" ・ 重力")+(+r.gravity.toFixed(1)):'')));
+    const recs=[['land',_t("陸上")],['swim',_t("水泳")]].filter(([k])=>r.rec[k]).map(([k,n])=>n+' '+recTxt(r.rec[k]));if(recs.length)ri.append(el('small','rec',_t("自己ベスト：")+recs.join(_t(" ／ "))));
+    const tr=el('button',null,teamAI===r?_t("試走中"):_t("試走"));tr.onclick=()=>tryRun(r);
+    const mo=el('button','more',_t("操作"));mo.setAttribute('aria-expanded',r.id===openId);mo.onclick=()=>{openId=openId===r.id?0:r.id;renderRoster()};
     row.append(cb,ri,tr,mo);
     if(r.id===openId){const acts=el('div','acts'),B=(t,fn,c)=>{const b=el('button',c,t);b.onclick=fn;acts.append(b);return b};
-      B('学習に読み込む',()=>loadToLearn(r));
-      B('名前を変える',()=>{editId=r.id;renderRoster()});
-      B('複製',()=>{try{const c=addAI(encodeAI({...r,name:cleanName(r.name.slice(0,13)+'の2')}),r.guest,false);if(c)toast(`「${c.name}」を作りました`)}catch(e){toast(e.message||'複製できませんでした')}});
-      B('挑戦状をコピー',async()=>{try{await navigator.clipboard.writeText(`私のAI「${r.name}」に勝てる？ #今日から強化\n`+inviteURL(r));toast('招待リンクをコピーしました')}catch(e){$('joinCode').value=inviteURL(r);toast('下の欄にリンクを出しました。コピーしてください')}});
-      const x=el('a',null,'Xで挑戦状');x.target='_blank';x.rel='noopener noreferrer';x.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(`私のAI「${r.name}」に勝てる？ #今日から強化`)+'&url='+encodeURIComponent(inviteURL(r));acts.append(x);
-      B('削除',()=>delAI(r),'danger').setAttribute('aria-label',r.name+'を削除');
+      B(_t("学習に読み込む"),()=>loadToLearn(r));
+      B(_t("名前を変える"),()=>{editId=r.id;renderRoster()});
+      B(_t("複製"),()=>{try{const c=addAI(encodeAI({...r,name:cleanName(r.name.slice(0,13)+_t("の2"))}),r.guest,false);if(c)toast(_t("「{0}」を作りました",c.name))}catch(e){toast(e.message||_t("複製できませんでした"))}});
+      B(_t("挑戦状をコピー"),async()=>{try{await navigator.clipboard.writeText(_t("私のAI「{0}」に勝てる？ #今日から強化\n",r.name)+inviteURL(r));toast(_t("招待リンクをコピーしました"))}catch(e){$('joinCode').value=inviteURL(r);toast(_t("下の欄にリンクを出しました。コピーしてください"))}});
+      const x=el('a',null,_t("Xで挑戦状"));x.target='_blank';x.rel='noopener noreferrer';x.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(_t("私のAI「{0}」に勝てる？ #今日から強化",r.name))+'&url='+encodeURIComponent(inviteURL(r));acts.append(x);
+      B(_t("削除"),()=>delAI(r),'danger').setAttribute('aria-label',r.name+_t("を削除"));
       row.append(acts)}
     box.append(row)}
 }
 function delAI(r){const i=roster.indexOf(r);if(i<0)return;roster.splice(i,1);if(teamAI===r){teamAI=null;teamSim=null}openId=0;rosterChanged();
-  toast(`「${r.name}」を削除しました`,'元に戻す',()=>{if(roster.length>=MAXR||roster.some(x=>x.code===r.code))return;if(r.sel&&roster.filter(x=>x.sel).length>=6)r.sel=false;roster.splice(Math.min(i,roster.length),0,r);rosterChanged();toast(`「${r.name}」を戻しました`)})}
+  toast(_t("「{0}」を削除しました",r.name),_t("元に戻す"),()=>{if(roster.length>=MAXR||roster.some(x=>x.code===r.code))return;if(r.sel&&roster.filter(x=>x.sel).length>=6)r.sel=false;roster.splice(Math.min(i,roster.length),0,r);rosterChanged();toast(_t("「{0}」を戻しました",r.name))})}
 function loadToLearn(r){
   let prev=null;if(trainer.episodes){try{prev=pack()}catch(e){}}
   running=false;setTask(PRESETS[r.task]?r.task:'free',true);Object.assign(cfg,{strength:r.strength,support:r.support,gravity:r.gravity});
   newAI(Float32Array.from(r.theta));trainer.episodes=r.episodes;trainer.bestParams=Float32Array.from(r.theta);syncUI();resetDemo();updGo();
   $('tabs').querySelector('[data-t=learn]').click();
-  const m=`「${r.name}」を読み込みました。続きから学習できます`;prev?toast(m,'元に戻す',()=>{try{unpack(prev);toast('元のAIに戻しました')}catch(e){}}):toast(m)}
+  const m=_t("「{0}」を読み込みました。続きから学習できます",r.name);prev?toast(m,_t("元に戻す"),()=>{try{unpack(prev);toast(_t("元のAIに戻しました"))}catch(e){}}):toast(m)}
 function tryRun(r){
   if(teamAI===r){teamAI=null;teamSim=null;renderRoster();return}
   const P=PRESETS[r.task]||PRESETS.free,c={rewards:{...P.rewards},rp:JSON.parse(JSON.stringify(P.rp||{})),win:{},fallEnd:false,duration:Math.max(P.duration,10),strength:r.strength,support:r.support,gravity:r.gravity};
@@ -1067,25 +1838,25 @@ function tryRun(r){
 ['tq','tf','ts'].forEach(k=>$(k).addEventListener(k==='tq'?'input':'change',renderRoster));
 $('pickBtn').onclick=()=>{$('tabs').querySelector('[data-t=team]').click()};
 $('aiReg').onclick=()=>{
-  if(!trainer.episodes)return toast('先に③ 学習でAIを学習させてください');
+  if(!trainer.episodes)return toast(_t("先に③ 学習でAIを学習させてください"));
   const th=who==='best'&&trainer.gen?trainer.bestParams:trainer.theta;
-  const name=cleanName($('aiName').value||(PRESETS[task]?PRESETS[task].name+'AI':'わたしのAI'));
-  try{const r=addAI(encodeAI({name,theta:th,strength:cfg.strength??1,support:cfg.support??0,gravity:cfg.gravity??1,episodes:trainer.episodes,task}),false);if(r){toast(`「${r.name}」を登録しました`);$('aiName').value=''}}catch(e){toast(e.message||'登録できませんでした')}};
+  const name=cleanName($('aiName').value||(PRESETS[task]?PRESETS[task].name+'AI':_t("わたしのAI")));
+  try{const r=addAI(encodeAI({name,theta:th,strength:cfg.strength??1,support:cfg.support??0,gravity:cfg.gravity??1,episodes:trainer.episodes,task}),false);if(r){ach('FIRST_ATHLETE');toast(_t("「{0}」を登録しました",r.name));$('aiName').value=''}}catch(e){toast(e.message||_t("登録できませんでした"))}};
 $('joinBtn').onclick=()=>{
-  const parts=$('joinCode').value.split(/\s+/).filter(s=>/KK1/.test(s));if(!parts.length)return toast('AIコードを読み取れませんでした');
-  let ok=0,dup=0,bad=0,full='';for(const p of parts){try{const r=addAI(p,true,true,true);r?ok++:dup++}catch(e){if(/登録/.test(e.message||''))full=e.message;else bad++}}
+  const parts=$('joinCode').value.split(/\s+/).filter(s=>/KK1/.test(s));if(!parts.length)return toast(_t("AIコードを読み取れませんでした"));
+  let ok=0,dup=0,bad=0,full='';for(const p of parts){try{const r=addAI(p,true,true,true);r?ok++:dup++}catch(e){if(e.full)full=e.message;else bad++}}
   rosterChanged();if(ok)$('joinCode').value='';
-  toast(full||[ok&&`${ok}人が参戦しました！`,dup&&`${dup}人は登録済み`,bad&&`${bad}件は読み取れませんでした`].filter(Boolean).join(' ・ '))};
-$('expAll').onclick=async()=>{if(!roster.length)return toast('選手がいません');const s=roster.map(r=>r.code).join('\n');
-  try{await navigator.clipboard.writeText(s);toast(`${roster.length}人分のコードをコピーしました`)}catch(e){$('joinCode').value=s;toast('下の欄にコードを出しました。コピーしてください')}};
+  toast(full||[ok&&_t("{0}人が参戦しました！",ok),dup&&_t("{0}人は登録済み",dup),bad&&_t("{0}件は読み取れませんでした",bad)].filter(Boolean).join(_t(" ・ ")))};
+$('expAll').onclick=async()=>{if(!roster.length)return toast(_t("選手がいません"));const s=roster.map(r=>r.code).join('\n');
+  try{await navigator.clipboard.writeText(s);toast(_t("{0}人分のコードをコピーしました",roster.length))}catch(e){$('joinCode').value=s;toast(_t("下の欄にコードを出しました。コピーしてください"))}};
 function prepRace(){
   const kind=$('div').value==='swim'?'swim':'land',RC={...RACE[kind],kind},picks=roster.filter(r=>r.sel).slice(0,6),w=raceWorld(kind),off=$('rule').value==='official';
   race={rc:RC,off,state:'ready',cd:0,t:0,runners:picks.map(a=>{const c={rewards:{},rp:{},win:{},fallEnd:false,duration:RC.limit,...(off?RACE.official:{strength:a.strength,support:a.support,gravity:a.gravity})};
     const s=new Sim(w,c);s.params=a.theta;s.reset();return{a,s,fin:null,prev:0}})};$('results').replaceChildren();
-  $('raceGo').textContent='位置について…スタート！';
+  $('raceGo').textContent=_t("位置について…スタート！");
 }
 $('rule').onchange=prepRace;$('div').onchange=prepRace;
-$('raceGo').onclick=()=>{if(!race||!race.runners.length)return toast('出場するAIを選んでください');if(race.state!=='ready')prepRace();race.state='count';race.cd=150;$('raceGo').textContent='レース中…'};
+$('raceGo').onclick=()=>{if(!race||!race.runners.length)return toast(_t("出場するAIを選んでください"));if(race.state!=='ready')prepRace();race.state='count';race.cd=150;$('raceGo').textContent=_t("レース中…")};
 function raceTick(){
   if(!race)return;if(race.state==='count'){if(--race.cd<=0)race.state='run';return}
   if(race.state!=='run')return;
@@ -1097,13 +1868,14 @@ function raceTick(){
 }
 function showResults(){
   if(race.off)for(const r of race.runners){const v=r.fin!==null?{t:r.fin}:{d:r.s.x[2]-r.s.sx},k=race.rc.kind,o=r.a.rec;if(o&&recKey(v)<recKey(o[k]))o[k]=v}saveRoster();renderRoster();
+  ach('FIRST_RACE');if(race.off&&race.runners.some(r=>r.fin!==null&&!r.a.guest))ach(race.rc.kind==='swim'?'FINISH_SWIM_25M':'FINISH_RUN_50M');
   const rs=race.runners.map(r=>({name:r.a.name,fin:r.fin,d:r.s.x[2]-r.s.sx})).sort((a,b)=>(a.fin??1e9)-(b.fin??1e9)||b.d-a.d);
-  const tb=document.createElement('table'),hd=tb.insertRow();['順位','名前','記録'].forEach(t=>{const th=document.createElement('th');th.textContent=t;hd.append(th)});
-  rs.forEach((r,i)=>{const tr=tb.insertRow();if(i===0)tr.className='gold';[`${i+1}位`,r.name,r.fin!==null?r.fin.toFixed(2)+'秒':`途中 ${Math.max(0,r.d).toFixed(1)}m`].forEach(t=>{tr.insertCell().textContent=t})});
-  const txt=`${race.rc.name}の結果！ `+rs.slice(0,3).map((r,i)=>`${i+1}位 ${r.name} ${r.fin!==null?r.fin.toFixed(2)+'秒':Math.max(0,r.d).toFixed(1)+'m'}`).join(' / ')+' #今日から強化';
-  const a=document.createElement('a');a.className='btn sh';a.textContent='結果をXでポスト';a.target='_blank';a.rel='noopener noreferrer';a.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(txt)+'&url='+encodeURIComponent(SHARE_URL);
-  const again=document.createElement('button');again.className='btn sh';again.textContent='もう一度';again.onclick=prepRace;
-  const row=document.createElement('div');row.className='row';row.append(a,again);$('results').replaceChildren(tb,row);$('raceGo').textContent='もう一度スタート';race.state='done';
+  const tb=document.createElement('table'),hd=tb.insertRow();[_t("順位"),_t("名前"),_t("記録")].forEach(t=>{const th=document.createElement('th');th.textContent=t;hd.append(th)});
+  rs.forEach((r,i)=>{const tr=tb.insertRow();if(i===0)tr.className='gold';[_t("{0}位",i+1),r.name,r.fin!==null?r.fin.toFixed(2)+_t("秒"):_t("途中 {0}m",Math.max(0,r.d).toFixed(1))].forEach(t=>{tr.insertCell().textContent=t})});
+  const txt=_t("{0}の結果！ ",race.rc.name)+rs.slice(0,3).map((r,i)=>_t("{0}位 {1} {2}",i+1,r.name,r.fin!==null?r.fin.toFixed(2)+_t("秒"):Math.max(0,r.d).toFixed(1)+'m')).join(' / ')+_t(" #今日から強化");
+  const a=document.createElement('a');a.className='btn sh';a.textContent=_t("結果をXでポスト");a.target='_blank';a.rel='noopener noreferrer';a.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(txt)+'&url='+encodeURIComponent(SHARE_URL);
+  const again=document.createElement('button');again.className='btn sh';again.textContent=_t("もう一度");again.onclick=prepRace;
+  const row=document.createElement('div');row.className='row';row.append(a,again);$('results').replaceChildren(tb,row);$('raceGo').textContent=_t("もう一度スタート");race.state='done';
 }
 function drawRace(time){
   const W=cv.width,H=cv.height,d=devicePixelRatio||1,rn=race?race.runners:[],n=Math.max(1,rn.length),lh=H/n,sw=race&&race.rc.kind==='swim',dist=race?race.rc.dist:50;
@@ -1111,7 +1883,7 @@ function drawRace(time){
   ctx.fillStyle='#6ec1f0';ctx.fillRect(0,0,W,H);
   let lead=2.25;for(const r of rn)lead=Math.max(lead,r.s.x[2]);
   cam.s=s;cam.ox=Math.max(0,lead-W/s*0.55);
-  if(!rn.length){ctx.fillStyle='#15191e';ctx.font=`700 ${16*d}px "M PLUS Rounded 1c"`;ctx.textAlign='center';ctx.fillText('④ 選手タブで出場する選手を選んでください',W/2,H/2);return}
+  if(!rn.length){ctx.fillStyle='#15191e';ctx.font=`700 ${16*d}px ${FF}`;ctx.textAlign='center';ctx.fillText(_t("④ 選手タブで出場する選手を選んでください"),W/2,H/2);return}
   rn.forEach((r,i)=>{const top=i*lh;ctx.save();ctx.beginPath();ctx.rect(0,top,W,lh);ctx.clip();
     cam.by=top+lh;cam.oy=sw?4.75-lh/s:1-Math.min(.45,lh/s*.18);const gy=Y(1),wy=sw?Y(4):gy,sx0=r.s.sx;
     const g=ctx.createLinearGradient(0,top,0,wy);g.addColorStop(0,'#7cc8f3');g.addColorStop(1,'#d8f1ff');ctx.fillStyle=g;ctx.fillRect(0,top,W,wy-top);
@@ -1121,24 +1893,24 @@ function drawRace(time){
     else{ctx.fillStyle='#c8553d';ctx.fillRect(0,gy,W,top+lh-gy)}
     for(let m=0;m<=dist+20;m+=sw?5:10){const px=X(sx0+m);if(px<-50||px>W+50)continue;
       if(m===dist){const y0=sw?wy:gy,sq=Math.max(3,(top+lh-y0)/(sw?6:3));for(let a=0;a*sq<top+lh-y0;a++)for(let b=0;b<2;b++){ctx.fillStyle=(a+b)%2?'#fff':'#15191e';ctx.fillRect(px+b*sq,y0+a*sq,sq,sq)}
-        ctx.fillStyle='#15191e';ctx.fillRect(px,top+2*d,2*d,y0-top);if(i===0){ctx.font=`800 ${12*d}px "M PLUS Rounded 1c"`;ctx.textAlign='center';ctx.fillText('ゴール',px,top+14*d)}}
-      else{ctx.fillStyle=sw?'rgba(30,80,120,.35)':'rgba(255,255,255,.9)';ctx.fillRect(px-d,gy,2*d,top+lh-gy);if(i===n-1||n<=3){ctx.font=`700 ${11*d}px "M PLUS Rounded 1c"`;ctx.textAlign='center';ctx.fillStyle='rgba(21,25,30,.6)';ctx.fillText(m+'m',px,(sw?wy:gy)-4*d)}}}
+        ctx.fillStyle='#15191e';ctx.fillRect(px,top+2*d,2*d,y0-top);if(i===0){ctx.font=`800 ${12*d}px ${FF}`;ctx.textAlign='center';ctx.fillText(_t("ゴール|race"),px,top+14*d)}}
+      else{ctx.fillStyle=sw?'rgba(30,80,120,.35)':'rgba(255,255,255,.9)';ctx.fillRect(px-d,gy,2*d,top+lh-gy);if(i===n-1||n<=3){ctx.font=`700 ${11*d}px ${FF}`;ctx.textAlign='center';ctx.fillStyle='rgba(21,25,30,.6)';ctx.fillText(m+'m',px,(sw?wy:gy)-4*d)}}}
     drawBody(r.s);
     if(sw){ctx.fillStyle='rgba(40,125,225,.38)';ctx.fillRect(0,wy,W,gy-wy);ctx.fillStyle='rgba(235,250,255,.9)';ctx.fillRect(0,wy,W,Math.max(2,d*1.5));
       for(let x=-((cam.ox*s)%(16*d));x<W;x+=16*d){ctx.fillStyle='#e03a2a';ctx.fillRect(x,top+lh-4*d,8*d,4*d);ctx.fillStyle='#fff';ctx.fillRect(x+8*d,top+lh-4*d,8*d,4*d)}}
     else{ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(0,top+lh-2*d,W,2*d)}
     const dd=Math.max(0,r.s.x[2]-r.s.sx),fs=Math.max(11,Math.min(15,lh/d/5))*d;
-    ctx.font=`800 ${fs}px "M PLUS Rounded 1c"`;ctx.textAlign='left';ctx.textBaseline='top';
+    ctx.font=`800 ${fs}px ${FF}`;ctx.textAlign='left';ctx.textBaseline='top';
     const label=`${i+1}  ${r.a.name}`,tw=ctx.measureText(label).width;ctx.fillStyle='rgba(21,25,30,.75)';ctx.fillRect(6*d,top+5*d,tw+12*d,fs+8*d);ctx.fillStyle='#fff';ctx.fillText(label,12*d,top+9*d);
-    const rt=r.fin!==null?r.fin.toFixed(2)+'秒':dd.toFixed(1)+'m';ctx.textAlign='right';const rw=ctx.measureText(rt).width;
+    const rt=r.fin!==null?r.fin.toFixed(2)+_t("秒"):dd.toFixed(1)+'m';ctx.textAlign='right';const rw=ctx.measureText(rt).width;
     ctx.fillStyle=r.fin!==null?'#ffc81e':'rgba(21,25,30,.75)';ctx.fillRect(W-rw-18*d,top+5*d,rw+12*d,fs+8*d);ctx.fillStyle=r.fin!==null?'#15191e':'#fff';ctx.fillText(rt,W-12*d,top+9*d);ctx.textBaseline='alphabetic';
     ctx.restore()});
-  if(race.state!=='ready'){const tt=(race.t*Lab.DT).toFixed(2)+'秒';ctx.font=`800 ${16*d}px "M PLUS Rounded 1c"`;ctx.textAlign='center';ctx.textBaseline='top';const tw=ctx.measureText(tt).width;
+  if(race.state!=='ready'){const tt=(race.t*Lab.DT).toFixed(2)+_t("秒");ctx.font=`800 ${16*d}px ${FF}`;ctx.textAlign='center';ctx.textBaseline='top';const tw=ctx.measureText(tt).width;
     ctx.fillStyle='rgba(21,25,30,.8)';ctx.fillRect(W/2-tw/2-10*d,4*d,tw+20*d,24*d);ctx.fillStyle='#fff';ctx.fillText(tt,W/2,8*d);ctx.textBaseline='alphabetic'}
-  if(race.state==='count'){const c=Math.ceil(race.cd/50),txt=c>=3?'位置について':c===2?'よーい':'ドン！';ctx.fillStyle='rgba(21,25,30,.55)';ctx.fillRect(0,H/2-34*d,W,68*d);ctx.fillStyle='#ffc81e';ctx.font=`800 ${40*d}px "M PLUS Rounded 1c"`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,W/2,H/2);ctx.textBaseline='alphabetic'}
+  if(race.state==='count'){const c=Math.ceil(race.cd/50),txt=c>=3?_t("位置について"):c===2?_t("よーい"):_t("ドン！");ctx.fillStyle='rgba(21,25,30,.55)';ctx.fillRect(0,H/2-34*d,W,68*d);ctx.fillStyle='#ffc81e';ctx.font=`800 ${40*d}px ${FF}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,W/2,H/2);ctx.textBaseline='alphabetic'}
 }
 function readHash(){const h=location.hash;if(!h.startsWith('#ai='))return;
-  try{const r=addAI(h,true);if(r){toast(`「${r.name}」から挑戦状が届きました！ ⑤ 大会で対戦できます`);$('tabs').querySelector('[data-t=team]').click()}}catch(e){toast('招待リンクのAIを読み取れませんでした')}
+  try{const r=addAI(h,true);if(r){toast(_t("「{0}」から挑戦状が届きました！ ⑤ 大会で対戦できます",r.name));$('tabs').querySelector('[data-t=team]').click()}}catch(e){toast(_t("招待リンクのAIを読み取れませんでした"))}
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 addEventListener('hashchange',readHash);
 
@@ -1149,7 +1921,7 @@ function loop(now){
   if(running){
     if(mode==='watch'){for(let k=0;k<spd&&trainer.episodes<target;k++)trainer.tick()}
     else{const t0=performance.now();while(performance.now()-t0<24){for(let k=0;k<300&&trainer.episodes<target;k++)trainer.tick();if(trainer.episodes>=target)break}}
-    if(trainer.episodes>=target){running=false;target=Infinity;updGo();toast(`学習が終わりました（${trainer.episodes.toLocaleString()}回）`);resetDemo()}
+    if(trainer.episodes>=target){running=false;target=Infinity;updGo();toast(_t("学習が終わりました（{0}回）",trainer.episodes.toLocaleString()));resetDemo()}
   }
   $('hud').hidden=tab==='race';
   if(tab==='race'){raceTick();drawRace(now/1000);$('camb').hidden=true}
@@ -1163,8 +1935,8 @@ function loop(now){
   else{for(let k=0;k<(mode==='fast'||!running?spd:1);k++)if(demo.step()){resetDemo();break}sim=demo}
   drawScene(sim,edit,now/1000);
   // hud
-  const lab=tri?`試走：${teamAI.name}（${taskName(teamAI.task)}）`:edit?'編集モード':still?'報酬の設定中（止めています）'+(running?' ・ 学習は裏で進行中':''):watching?`学習中の挑戦 ・ 世代${trainer.gen+1} 個体${trainer.idx+1}/${trainer.pop}`:(who==='best'?'過去最高の個体を再生':'最新のAIを再生');
-  const hb=[lab];if(!(edit||still)){hb.push((sim.t/60).toFixed(1)+'秒','スコア '+sim.total.toFixed(1));if(sim.broken)hb.push('物理が壊れた！');else if(sim.fallen)hb.push('転倒')}
+  const lab=tri?_t("試走：{0}（{1}）",teamAI.name,taskName(teamAI.task)):edit?_t("編集モード"):still?_t("報酬の設定中（止めています）")+(running?_t(" ・ 学習は裏で進行中"):''):watching?_t("学習中の挑戦 ・ 世代{0} 個体{1}/{2}",trainer.gen+1,trainer.idx+1,trainer.pop):(who==='best'?_t("過去最高の個体を再生"):_t("最新のAIを再生"));
+  const hb=[lab];if(!(edit||still)){hb.push((sim.t/60).toFixed(1)+_t("秒"),_t("スコア ")+sim.total.toFixed(1));if(sim.broken)hb.push(_t("物理が壊れた！"));else if(sim.fallen)hb.push(_t("転倒"))}
   const hk=hb.join('|');if(hk!==hudKey){hudKey=hk;$('hud').replaceChildren(...hb.map((t,i)=>{const d=document.createElement('div');d.textContent=t;if(i===2)d.className='sc';return d}))}
   $('camb').hidden=edit;
   }
@@ -1172,15 +1944,18 @@ function loop(now){
   if(frame%6===0){
     $('sEp').textContent=trainer.episodes.toLocaleString();$('sGen').textContent=trainer.gen.toLocaleString();
     const h=trainer.history,last=h.slice(-5);$('sAvg').textContent=last.length?(last.reduce((a,b)=>a+b[0],0)/last.length).toFixed(1):'–';
-    $('sBest').textContent=trainer.best>-Infinity?trainer.best.toFixed(1):'–';$('sSpd').textContent=running?lastRate.toFixed(0)+'回/秒':'停止中';
+    $('sBest').textContent=trainer.best>-Infinity?trainer.best.toFixed(1):'–';$('sSpd').textContent=running?lastRate.toFixed(0)+_t("回/秒"):_t("停止中");
     $('prog').style.width=(target!==Infinity&&running?Math.min(100,100*(1-(target-trainer.episodes)/Math.max(1,target-epStart))):0)+'%';
     if(trainer.gen!==lastGen){lastGen=trainer.gen;drawChart()}
-    if(frame%60===0)updShare();
+    if(frame%60===0){updShare();if(trainer.episodes>=100)ach('TRAIN_100');if(trainer.episodes>=10000)ach('TRAIN_10000')}
   }
   requestAnimationFrame(loop);
 }
 let epStart=0;document.querySelectorAll('.btn.add').forEach(b=>b.addEventListener('click',()=>{epStart=trainer.episodes}));
-setTask('run',true);resize();resizeChart();updShare();loadRoster();renderRoster();prepRace();readHash();requestAnimationFrame(loop);
+setTask('run',true);
+try{const k=sessionStorage.getItem('kyoka_tmp');if(k){sessionStorage.removeItem('kyoka_tmp');const o=JSON.parse(k);if(o.d)unpack(o.d);const tb=$('tabs').querySelector(`[data-t="${o.tab}"]`);if(tb)tb.click()}}catch(e){}
+$('lang').value=I18N.lang;$('lang').onchange=()=>{try{sessionStorage.setItem('kyoka_tmp',JSON.stringify({d:trainer.episodes?pack():null,tab}))}catch(e){}I18N.set($('lang').value)};
+resize();resizeChart();updShare();loadRoster();renderRoster();prepRace();readHash();requestAnimationFrame(loop);
 }
 </script>
 </body>
