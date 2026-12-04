@@ -167,10 +167,10 @@ textarea{width:100%;height:90px;font:12px monospace;border:1.5px solid var(--lin
         <span>再生するAI</span><select id="who"><option value="mean">最新のAI</option><option value="best">過去最高の個体</option></select>
         <span>1世代の個体数</span><select id="pop"><option value="16">16</option><option value="32">32</option><option value="64">64</option></select></div>
       <div class="row"><button class="btn" id="save">保存</button><button class="btn" id="load">読み込み</button><button class="btn" id="resetAI">AIをリセット</button></div>
-      <h2>シェアする</h2>
+      <div id="shareBox"><h2>シェアする</h2>
       <div class="row"><a class="btn sh" id="shX" target="_blank" rel="noopener noreferrer">Xでポスト</a><a class="btn sh" id="shLine" target="_blank" rel="noopener noreferrer">LINEで送る</a>
         <button class="btn sh" id="shCopy">文章をコピー</button><button class="btn sh" id="shImg">シェア画像をつくる</button></div>
-      <p class="hint" id="shText"></p>
+      <p class="hint" id="shText"></p></div>
       <p class="hint">学習法：進化戦略（ES）。少しずつ違う脳をたくさん試し、スコアの高い方向へ脳を更新します。</p>
       <details><summary>データの書き出し・読み込み</summary><textarea id="io" placeholder="ここに書き出したデータを貼り付け"></textarea>
         <div class="row"><button class="btn" id="exp">書き出してコピー</button><button class="btn" id="imp">貼り付けたデータを読む</button></div></details>
@@ -188,7 +188,7 @@ textarea{width:100%;height:90px;font:12px monospace;border:1.5px solid var(--lin
       </div>
       <div id="roster"></div>
       <h3 class="sub">選手を受け取る・送る（オンライン対戦）</h3>
-      <p class="hint">各選手の「操作」→「挑戦状」でリンクを送れます。相手が開くと、その選手が相手の選手一覧に入ります。友だちのAIコードや招待リンクは下に貼ってください（1行に1人、何人でもOK）。通信は使わず、サーバーにも何も送りません。</p>
+      <p class="hint" id="joinHint">各選手の「操作」→「挑戦状」でリンクを送れます。相手が開くと、その選手が相手の選手一覧に入ります。友だちのAIコードや招待リンクは下に貼ってください（1行に1人、何人でもOK）。通信は使わず、サーバーにも何も送りません。</p>
       <textarea id="joinCode" placeholder="AIコード（KK1…）または招待リンクを貼り付け" aria-label="AIコード"></textarea>
       <div class="row"><button class="btn" id="joinBtn">貼り付けた選手を追加</button><button class="btn" id="expAll">全選手のコードをコピー（バックアップ）</button></div>
     </div>
@@ -213,6 +213,8 @@ textarea{width:100%;height:90px;font:12px monospace;border:1.5px solid var(--lin
 // 今日から強化！ / Train Today! — 言語切り替え（日本語・English・简体中文）
 (function(){
 const D={en:{
+"AIコードをコピーしました": "AI code copied",
+"各選手の「操作」→「挑戦状をコピー」でAIコードをコピーして、友だちに送れます。友だちのAIコードは下に貼ってください（1行に1人、何人でもOK）。": "Use an athlete's \"Actions\" → \"Copy challenge\" to copy its AI code and send it to friends. Paste friends' AI codes below (one per line, as many as you like).",
 "画像を保存": "Save image",
 " #今日から強化": " #TrainToday",
 " ・ ": " · ",
@@ -580,6 +582,8 @@ const D={en:{
 "世代 {0}": "Gen {0}"
 },
 zh:{
+"AIコードをコピーしました": "已复制AI代码",
+"各選手の「操作」→「挑戦状をコピー」でAIコードをコピーして、友だちに送れます。友だちのAIコードは下に貼ってください（1行に1人、何人でもOK）。": "在选手的“操作”→“复制挑战书”中复制AI代码，发给朋友。把朋友的AI代码粘贴到下方（每行一个，数量不限）。",
 "画像を保存": "保存图片",
 " #今日から強化": " #今天开始强化",
 " ・ ": " · ",
@@ -1507,6 +1511,8 @@ if (typeof module !== 'undefined') module.exports = API; else root.Lab = API;
 {
 const {TILE,GW,GH,T,PRESETS,REWARDS,Sim,Trainer,tileAt,NPARAM}=Lab;
 const $=id=>document.getElementById(id);
+const PORTAL=!!window.KYOKA_PORTAL; // ゲームサイト版：外部サイトへのリンクを出さない
+if(PORTAL){$('shareBox').hidden=true;$('joinHint').textContent=_t('各選手の「操作」→「挑戦状をコピー」でAIコードをコピーして、友だちに送れます。友だちのAIコードは下に貼ってください（1行に1人、何人でもOK）。')}
 const ach=n=>{try{if(window.steam)window.steam.unlock(n)}catch(e){}}; // Steam版の実績（Web版では何もしない）
 I18N.boot(Lab);const FF=I18N.font;
 const TOOLS=[{k:'dirt',n:_t("土"),c:'#8b5a2b',t:T.DIRT},{k:'stone',n:_t("石"),c:'#8d949b',t:T.STONE},{k:'ice',n:_t("氷"),c:'#bfe9ff',t:T.ICE},{k:'water',n:_t("水"),c:'#2f7fd8',t:T.WATER},
@@ -1787,7 +1793,7 @@ function addAI(code,guest,sel=true,quiet){
   if(roster.length>=MAXR)throw Object.assign(new Error(_t("登録は{0}人までです。いらない選手を消してください",MAXR)),{full:1});
   const r={...a,code,guest,id:nextId++,date:Date.now(),rec:{land:null,swim:null},sel:sel&&roster.filter(x=>x.sel).length<6};roster.push(r);if(!quiet)rosterChanged();return r}
 function rosterChanged(){saveRoster();renderRoster();prepRace()}
-const inviteURL=r=>SHARE_URL+'#ai='+r.code,taskName=k=>(PRESETS[k]||{name:'?'}).name;
+const inviteURL=r=>PORTAL?r.code:SHARE_URL+'#ai='+r.code,taskName=k=>(PRESETS[k]||{name:'?'}).name;
 function renderRoster(){
   const box=$('roster'),q=$('tq').value.trim().toLowerCase(),f=$('tf').value,so=$('ts').value,nsel=roster.filter(r=>r.sel).length;
   // しぼりこみの種目リストを更新
@@ -1817,8 +1823,8 @@ function renderRoster(){
       B(_t("学習に読み込む"),()=>loadToLearn(r));
       B(_t("名前を変える"),()=>{editId=r.id;renderRoster()});
       B(_t("複製"),()=>{try{const c=addAI(encodeAI({...r,name:cleanName(r.name.slice(0,13)+_t("の2"))}),r.guest,false);if(c)toast(_t("「{0}」を作りました",c.name))}catch(e){toast(e.message||_t("複製できませんでした"))}});
-      B(_t("挑戦状をコピー"),async()=>{try{await navigator.clipboard.writeText(_t("私のAI「{0}」に勝てる？ #今日から強化\n",r.name)+inviteURL(r));toast(_t("招待リンクをコピーしました"))}catch(e){$('joinCode').value=inviteURL(r);toast(_t("下の欄にリンクを出しました。コピーしてください"))}});
-      const x=el('a',null,_t("Xで挑戦状"));x.target='_blank';x.rel='noopener noreferrer';x.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(_t("私のAI「{0}」に勝てる？ #今日から強化",r.name))+'&url='+encodeURIComponent(inviteURL(r));acts.append(x);
+      B(_t("挑戦状をコピー"),async()=>{try{await navigator.clipboard.writeText(_t("私のAI「{0}」に勝てる？ #今日から強化\n",r.name)+inviteURL(r));toast(PORTAL?_t("AIコードをコピーしました"):_t("招待リンクをコピーしました"))}catch(e){$('joinCode').value=inviteURL(r);toast(_t("下の欄にリンクを出しました。コピーしてください"))}});
+      if(!PORTAL){const x=el('a',null,_t("Xで挑戦状"));x.target='_blank';x.rel='noopener noreferrer';x.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(_t("私のAI「{0}」に勝てる？ #今日から強化",r.name))+'&url='+encodeURIComponent(inviteURL(r));acts.append(x)}
       B(_t("削除"),()=>delAI(r),'danger').setAttribute('aria-label',r.name+_t("を削除"));
       row.append(acts)}
     box.append(row)}
@@ -1875,7 +1881,7 @@ function showResults(){
   const txt=_t("{0}の結果！ ",race.rc.name)+rs.slice(0,3).map((r,i)=>_t("{0}位 {1} {2}",i+1,r.name,r.fin!==null?r.fin.toFixed(2)+_t("秒"):Math.max(0,r.d).toFixed(1)+'m')).join(' / ')+_t(" #今日から強化");
   const a=document.createElement('a');a.className='btn sh';a.textContent=_t("結果をXでポスト");a.target='_blank';a.rel='noopener noreferrer';a.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(txt)+'&url='+encodeURIComponent(SHARE_URL);
   const again=document.createElement('button');again.className='btn sh';again.textContent=_t("もう一度");again.onclick=prepRace;
-  const row=document.createElement('div');row.className='row';row.append(a,again);$('results').replaceChildren(tb,row);$('raceGo').textContent=_t("もう一度スタート");race.state='done';
+  const row=document.createElement('div');row.className='row';if(!PORTAL)row.append(a);row.append(again);$('results').replaceChildren(tb,row);$('raceGo').textContent=_t("もう一度スタート");race.state='done';
 }
 function drawRace(time){
   const W=cv.width,H=cv.height,d=devicePixelRatio||1,rn=race?race.runners:[],n=Math.max(1,rn.length),lh=H/n,sw=race&&race.rc.kind==='swim',dist=race?race.rc.dist:50;
